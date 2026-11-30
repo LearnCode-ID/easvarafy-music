@@ -15,7 +15,12 @@ export function AppLinksBridge() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     return listenForAppLinks(
-      import('@capacitor/app').then(module => module.App),
+      // Capacitor proxies expose arbitrary properties (including `then`). Wrap
+      // methods instead of returning the proxy from a promise and assimilating it.
+      import('@capacitor/app').then(({ App }) => ({
+        addListener: (event: 'appUrlOpen', handler: (event: { url: string }) => void) => App.addListener(event, handler),
+        getLaunchUrl: () => App.getLaunchUrl(),
+      })),
       path => {
         actions.current.openDetail(null, { keepRoute: true });
         actions.current.setIsNowPlayingOpen(false);

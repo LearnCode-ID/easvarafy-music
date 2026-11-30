@@ -1,21 +1,12 @@
-"use client";
-import { AppLinksBridge } from '@/components/native/AppLinksBridge';
-import { Suspense } from "react";
-import { MusicProvider } from "@/components/MusicProvider";
-import { EasvarafyShell } from "@/components/EasvarafyShell";
-// Keep the iframe, audio state, mini-player and navigation mounted across routes.
-export default function UserLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+'use client';
+
+import { Suspense } from 'react';
+import { AppDistributionGate } from '@/components/install/AppDistributionGate';
+
+export default function UserLayout({ children }: { children: React.ReactNode }) {
   return (
-    <MusicProvider>
-      <Suspense fallback={null}>
-        <AppLinksBridge />
-        <EasvarafyShell />
-      </Suspense>
-      {children}
-    </MusicProvider>
+    <Suspense fallback={<p role="status">Memuat Easvarafy…</p>}>
+      <AppDistributionGate>{children}</AppDistributionGate>
+    </Suspense>
   );
 }

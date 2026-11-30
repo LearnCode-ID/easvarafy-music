@@ -5,6 +5,15 @@ export function nativeAppLinkPath(raw: string): string | null {
   try {
     const url = new URL(raw);
     if (url.protocol !== 'https:' || url.hostname !== config.host || url.port || url.username || url.password) return null;
+    if (url.pathname === '/') return '/';
+    if (/^\/explore\/?$/.test(url.pathname)) return '/explore/';
+    if (/^\/blend\/?$/.test(url.pathname)) {
+      const code = url.searchParams.get('code');
+      const id = url.searchParams.get('id');
+      if (code && /^[a-f0-9]{32}$/i.test(code)) return `/blend/?code=${code.toLowerCase()}`;
+      if (id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return `/blend/?id=${id}`;
+      return null;
+    }
     const match = /^\/(playlist|profile)\/([^/]+)\/?$/.exec(url.pathname);
     if (!match) return null;
     const [, kind, id] = match;

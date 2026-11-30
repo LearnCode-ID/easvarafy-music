@@ -11,7 +11,7 @@
  * The Android APK does not use this worker: it ships its own offline copy of
  * the app (see native/android/java/.../OfflineWebViewClient.java).
  */
-const VERSION = 'easvarafy-sw-v2';
+const VERSION = 'easvarafy-sw-v3-app-distribution';
 const PAGE_CACHE = `${VERSION}-pages`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const STATIC_CACHE = `${VERSION}-static`;

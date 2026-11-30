@@ -76,7 +76,8 @@ jobs:
             lib/notifications/shared.test.ts \
             lib/server/fcm.test.ts \
             lib/native/backButton.test.ts \
-            lib/native/appLinks.test.ts
+            lib/native/appLinks.test.ts \
+            lib/native/distribution.test.ts
           node --test tests/android-app-links.test.mjs
 
       - name: Build web (static export)

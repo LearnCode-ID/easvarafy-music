@@ -22,3 +22,11 @@ test('APK workflow requires persistent signing and never publishes a random debu
     assert.ok(workflow.includes(`secrets.${key}`));
   }
 });
+test('manifest upgrade replaces the old filter, adds home/Blend, never claims the whole domain', () => {
+  const legacy = '<manifest><application><activity><!-- Easvarafy verified content links --><intent-filter android:autoVerify="true"><data android:scheme="https"/><data android:pathPrefix="/playlist/"/></intent-filter></activity></application></manifest>';
+  const result = configureAppLinks(legacy);
+  assert.equal((result.match(/android:autoVerify="true"/g) || []).length, 1);
+  for (const path of ['/', '/blend', '/explore']) assert.ok(result.includes(`android:path="${path}"`));
+  assert.ok(!result.includes('android:pathPrefix="/"'));
+  assert.equal(configureAppLinks(result), result);
+});

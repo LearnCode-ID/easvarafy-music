@@ -24,7 +24,8 @@
     "test:browser:downloads": "node tests/browser-downloads.mjs",
     "test:browser:home": "node tests/browser-home-editorial.mjs",
     "test:browser:glass": "node tests/browser-liquid-glass.mjs",
-    "test:browser:playlist": "node tests/browser-playlist-player.mjs"
+    "test:browser:playlist": "node tests/browser-playlist-player.mjs",
+    "test:browser:distribution": "node tests/browser-app-distribution.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",
