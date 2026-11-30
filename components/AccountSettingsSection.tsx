@@ -21,6 +21,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from './auth/AuthProvider';
+import { AccountLoginSecurity } from './security/LoginSecurity';
 import { AccountAvatar } from './auth/AccountMenu';
 import { VerifiedBadge } from './auth/VerifiedBadge';
 import { useMusic } from './MusicProvider';
@@ -608,6 +609,8 @@ export function AccountSettingsSection() {
               </span>
             </Link>
           )}
+
+          <AccountLoginSecurity />
 
           {/* Sign Out */}
           <div className="px-4 py-3.5 flex items-center justify-between gap-3">

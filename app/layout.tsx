@@ -4,6 +4,7 @@ import { AuthProvider } from '@/components/auth/AuthProvider';
 import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 import { AppUpdateModal } from '@/components/AppUpdateModal';
 import { NotificationBootstrap } from '@/components/notifications/NotificationBootstrap';
+import { LoginSecurityRoot } from '@/components/security/LoginSecurity';
 import { BackButtonBridge } from '@/components/native/BackButtonBridge';
 import './globals.css';
 import './liquid-glass.css';
@@ -73,6 +74,7 @@ export default function RootLayout({
         <AuthProvider>
           {children}
           <NotificationBootstrap />
+          <LoginSecurityRoot />
           <AppUpdateModal />
           <BackButtonBridge />
         </AuthProvider>

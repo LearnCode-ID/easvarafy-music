@@ -627,7 +627,7 @@ export function SettingsView() {
       {/* 0. ACCOUNT SETTINGS */}
       {showSection(
         'account',
-        'account akun profil profile avatar foto nama panggilan nickname display name email password sandi keluar logout'
+        'account akun profil profile avatar foto nama panggilan nickname display name email password sandi keluar logout keamanan login security riwayat perangkat browser'
       ) && <AccountSettingsSection />}
 
       {/* 1. APPEARANCE */}
