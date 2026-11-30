@@ -14,7 +14,7 @@
     "cap:open": "npx cap open android",
     "apk:debug": "cd android && ./gradlew assembleDebug",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test lib/**/*.test.ts app/api/music/audio/*.test.ts",
+    "test": "tsx --test lib/**/*.test.ts app/api/music/audio/*.test.ts app/api/security/login/*.test.ts",
     "test:database": "node --test tests/*.test.mjs",
     "playlists:cleanup": "node scripts/cleanup-demo-playlists.mjs",
     "test:browser": "node tests/browser-smoke.mjs",

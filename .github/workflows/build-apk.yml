@@ -75,6 +75,8 @@ jobs:
             lib/app/version.test.ts \
             lib/notifications/shared.test.ts \
             lib/server/fcm.test.ts \
+            lib/server/securityLogin.test.ts \
+            app/api/security/login/route.test.ts \
             lib/native/backButton.test.ts \
             lib/native/appLinks.test.ts \
             lib/native/distribution.test.ts
