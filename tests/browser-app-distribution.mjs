@@ -62,7 +62,7 @@ try {
       assert.equal(await page.locator('.glass-app').count(),0);
       assert.equal(await page.locator('iframe').count(),0);
       assert.equal(musicCalls,0,'install visitors must never start music catalogue requests');
-      assert.match(await page.getByRole('link',{name:'Download APK',exact:true}).getAttribute('href'), /\/releases\/latest\/download\/easvarafy-music.apk$/);
+      assert.equal(await page.getByRole('link',{name:'Download APK',exact:true}).getAttribute('href'), 'https://easvarafy.learncode.web.id');
       if (width < 500) {
         const href = await page.getByRole('link',{name:'Buka aplikasi',exact:true}).getAttribute('href');
         assert.ok(href.startsWith('intent://easvarafy-music.vercel.app'));

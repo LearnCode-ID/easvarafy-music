@@ -16,7 +16,7 @@ test('intent binds canonical package and preserves validated content with safe f
   assert.ok(intent.includes(encodeURIComponent('https://easvarafy-music.vercel.app/playlist/shared-mix?open_app=1')));
   assert.ok(!intent.includes('evil'));
   assert.ok(!intent.includes('injected'));
-  assert.match(APK_DOWNLOAD_URL, /^https:\/\/github.com\/LearnCode-ID\/easvarafy-music\/releases\/latest\/download\/easvarafy-music.apk$/);
+  assert.equal(APK_DOWNLOAD_URL, 'https://easvarafy.learncode.web.id');
 });
 test('unsupported routes and injected hosts cannot become external intents', () => {
   for (const path of ['//evil.test/playlist/test', '/api/music/audio', '/auth/callback', '/admin', '/playlist/%3Bend']) {

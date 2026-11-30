@@ -1,7 +1,9 @@
 import config from '../../config/android-app-links.json';
 import { nativeAppLinkPath } from './appLinks';
+import { APP_UPDATE_URL } from '../app/version';
 
-export const APK_DOWNLOAD_URL = 'https://github.com/LearnCode-ID/easvarafy-music/releases/latest/download/easvarafy-music.apk';
+// Installation and update actions share the official download website.
+export const APK_DOWNLOAD_URL = APP_UPDATE_URL;
 
 /** UX gate only: native bridge detection is NOT device attestation or API authorization. */
 export function canUseMusicShell(native: boolean, ready: boolean, role: string | null, banned: boolean): boolean {
