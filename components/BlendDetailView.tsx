@@ -1,10 +1,12 @@
 "use client";
 
+import { BlendShareDialog } from "./BlendShareDialog";
+import { BlendCover } from "./BlendCover";
 import { PageSkeleton } from "./PageSkeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Copy,
+  Share2,
   Loader2,
   Play,
   RefreshCw,
@@ -17,7 +19,6 @@ import { ArtworkImage } from "./ArtworkImage";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { TrackContextMenu } from "./TrackContextMenu";
 import {
-  blendInviteUrl,
   fetchBlend,
   joinBlend,
   leaveBlend,
@@ -59,6 +60,7 @@ function BlendDetailContent({ blendId }: { blendId: string }) {
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const epoch = useRef(0);
   const autoAttempted = useRef(false);
   const mounted = useRef(false);
@@ -177,15 +179,6 @@ function BlendDetailContent({ blendId }: { blendId: string }) {
       setBusy(false);
     }
   };
-  const copy = async () => {
-    if (!blend) return;
-    try {
-      await navigator.clipboard.writeText(blendInviteUrl(blend));
-      showToast("Tautan undangan disalin");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Tidak dapat menyalin.");
-    }
-  };
   const shuffle = () => {
     if (!blend?.tracks.length) return;
     const queue = [...blend.tracks];
@@ -205,7 +198,9 @@ function BlendDetailContent({ blendId }: { blendId: string }) {
       </div>
     );
   return (
-    <section className="space-y-5" aria-label="Detail Blend">
+    <section className="space-y-5 blend-detail" aria-label="Detail Blend">
+      {sharing && <BlendShareDialog blendId={blendId} onClose={() => setSharing(false)} />}
+      <div className="blend-detail-cover"><BlendCover /></div>
       <button className="profile-button" onClick={() => openDetail(null)}>
         <ArrowLeft size={16} />
         Kembali
@@ -333,10 +328,10 @@ function BlendDetailContent({ blendId }: { blendId: string }) {
                     </code>
                     <button
                       className="profile-button"
-                      onClick={() => void copy()}
+                      onClick={() => setSharing(true)}
                     >
-                      <Copy size={16} />
-                      Salin tautan undangan
+                      <Share2 size={16} />
+                      Bagikan tautan undangan
                     </button>
                   </>
                 ) : (

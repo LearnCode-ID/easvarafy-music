@@ -569,3 +569,31 @@
   .skeleton-block { animation: none; }
   .profile-playlist-card { transition: none; }
 }
+
+/* Blend: shared cover art, touch-sized actions and responsive private invite cards. */
+.blend-cover { aspect-ratio: 1; width: 100%; max-width: 320px; margin-inline: auto; position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(140deg, #38226a, #275a68 54%, #76bc9b); box-shadow: inset 0 0 0 1px #ffffff26; }
+.blend-cover-brand { font-size: 10px; font-weight: 800; letter-spacing: .22em; }
+.blend-cover strong { display: block; font-size: clamp(30px, 7vw, 52px); line-height: 1.1; letter-spacing: -.045em; }
+.blend-cover p { font-size: 12px; margin-top: 6px; color: #ffffffd9; }
+.blend-cover-orbits { position: absolute; inset: 20% 10% 30%; display: grid; place-items: center; z-index: -1; }
+.blend-cover-orbits span { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #ffffff70; left: 0; }
+.blend-cover-orbits span + span { left: auto; right: 0; }
+.blend-cover-orbits svg { width: 32px; height: 32px; opacity: .8; }
+.blend-cover-compact { width: 88px; border-radius: 16px; margin: 0 0 12px; padding: 9px; }
+.blend-cover-compact .blend-cover-brand { font-size: 5px; }
+.blend-cover-compact strong { font-size: 20px; }
+.blend-cover-compact .blend-cover-orbits svg { width: 16px; height: 16px; }
+.blend-cover-compact .blend-cover-orbits span { border-width: 1px; }
+.blend-share-preview { text-align: center; }
+.blend-share-preview .blend-cover { max-width: 240px; }
+.blend-share-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.blend-share-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 82px; padding: 12px 4px; font-size: 11px; font-weight: 600; border-radius: 18px; background: color-mix(in srgb, var(--m3-primary) 10%, var(--m3-surface)); color: var(--m3-on-surface); border: 1px solid color-mix(in srgb, var(--m3-primary) 16%, transparent); }
+.blend-share-option svg { width: 23px; height: 23px; color: var(--m3-primary); }
+.blend-share-option:disabled { opacity: .45; }
+.blend-share-option:focus-visible, .blend-hub button:focus-visible { outline: 2px solid var(--m3-primary); outline-offset: 3px; }
+.blend-hub-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface)), var(--m3-surface)); overflow: hidden; }
+.blend-hub-cover { max-width: 200px; margin: 0 auto 24px; }
+.blend-list-card { border: 1px solid color-mix(in srgb, var(--m3-on-surface) 9%, transparent); }
+.blend-detail-cover { max-width: 220px; margin-inline: auto; }
+@media (min-width: 640px) { .blend-hub-cover { float: right; width: 180px; margin: 0 0 20px 28px; } .blend-hub-hero::after { content: ''; display: block; clear: both; } }
+@media (prefers-reduced-motion: no-preference) { .blend-share-option { transition: background-color 160ms ease, transform 160ms ease; } .blend-share-option:active { transform: scale(.97); } }

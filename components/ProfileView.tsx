@@ -1,5 +1,6 @@
 "use client";
 
+import { onProfileChanged } from "@/lib/auth/profileSync";
 import { createPortal } from "react-dom";
 import { PageSkeleton } from "./PageSkeleton";
 import { ProfilePlaylists } from "./ProfilePlaylists";
@@ -127,7 +128,11 @@ function ProfileViewContent({ userId }: { userId: string }) {
     const refresh = () => {
       if (document.visibilityState === "visible") void load();
     };
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(refresh, 15000);
+    const off = onProfileChanged(userId, refresh);
+    const channel = supabase.channel(`profile-page-sync:${userId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` }, refresh).subscribe();
+    document.addEventListener('visibilitychange', refresh);
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
     window.addEventListener("easvarafy:activity", refresh);
@@ -137,12 +142,14 @@ function ProfileViewContent({ userId }: { userId: string }) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
       generation.current++;
       clearInterval(timer);
+      off(); void supabase.removeChannel(channel);
+      document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh);
       window.removeEventListener("easvarafy:activity", refresh);
       images.current.forEach(releaseImage);
     };
-  }, [load, auth.userId]);
+  }, [load, auth.userId, userId]);
   const share = async () => {
     try {
       await navigator.clipboard.writeText(publicProfileUrl(userId));
@@ -282,6 +289,7 @@ function ProfileViewContent({ userId }: { userId: string }) {
           </div>
         </div>
       </section>
+      {own && data.role !== "user" && data.role && data.show_badges === false && <p className="text-xs text-[var(--m3-on-surface-variant)]">Badge {data.role === "developer" ? "developer kuning" : "terverifikasi"} aktif untuk akunmu, tetapi disembunyikan dari pengunjung. <button type="button" className="underline text-[var(--m3-primary)]" onClick={() => setEditing(true)}>Atur visibilitas badge</button></p>}
       <ProfileSocialControls targetId={userId} visibleRole={data.role} />
       {data.stats && (
         <section className="m3-card p-5 grid grid-cols-2 gap-4 text-center">

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2, UserCheck, UserPlus, X } from "lucide-react";
 import { useAuth } from "./auth/AuthProvider";
+import { BlendShareDialog } from "./BlendShareDialog";
 import { useMusic } from "./MusicProvider";
 import { ProfileAvatar } from "./ProfileAvatar";
 import {
@@ -151,7 +152,7 @@ export function ProfileSocialControls({ targetId, visibleRole }: ProfileSocialPr
 }
 function ProfileSocialContent({ targetId, visibleRole }: ProfileSocialProps) {
   const { userId } = useAuth();
-  const { openDetail } = useMusic();
+  const [shareId, setShareId] = useState<string | null>(null);
   const router = useRouter();
   const [status, setStatus] = useState<FollowStatus | null>(null);
   const followers = followerDisplay(status?.followers_count, visibleRole);
@@ -190,7 +191,7 @@ function ProfileSocialContent({ targetId, visibleRole }: ProfileSocialProps) {
     try {
       const id = await createBlendInvite(targetId);
       setConfirm(false);
-      openDetail({ kind: "blend", id });
+      setShareId(id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal membuat undangan.");
     } finally {
@@ -199,6 +200,7 @@ function ProfileSocialContent({ targetId, visibleRole }: ProfileSocialProps) {
   };
   return (
     <section className="space-y-3" aria-label="Sosial profil">
+      {shareId && <BlendShareDialog key={shareId} blendId={shareId} onClose={() => setShareId(null)} />}
       <div className="flex flex-wrap items-center gap-3">
         <button className="profile-button" title={followers.note} onClick={() => setList("followers")}>
           {followers.label} Followers
