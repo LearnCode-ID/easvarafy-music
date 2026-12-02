@@ -1,13 +1,16 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Loader2, RefreshCw, Shuffle } from "lucide-react";
+import { Share2, Loader2, RefreshCw, Shuffle } from "lucide-react";
+import { BlendShareDialog } from "./BlendShareDialog";
+import { parseBlendInviteInput } from "@/lib/social/blendShare";
+import { publicProfileUrl } from "@/lib/social/profilePage";
+import { BlendCover } from "./BlendCover";
 import { useAuth } from "./auth/AuthProvider";
 import { LibrarySkeleton, LibrarySyncIndicator } from "./LibrarySkeleton";
 import { useMusic } from "./MusicProvider";
 import {
   BLEND_EVENT,
-  blendInviteUrl,
   createBlendInvite,
   fetchBlends,
   type BlendPlaylist,
@@ -20,7 +23,8 @@ export function BlendLibrarySection() {
 function BlendLibraryContent() {
   const { userId } = useAuth();
   const router = useRouter();
-  const { openDetail, showToast } = useMusic();
+  const { openDetail } = useMusic();
+  const [shareId, setShareId] = useState<string | null>(null);
   const [rows, setRows] = useState<BlendPlaylist[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -72,40 +76,28 @@ function BlendLibraryContent() {
     setError("");
     try {
       const id = await createBlendInvite();
-      openDetail({ kind: "blend", id });
+      setShareId(id);
+      void load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Undangan belum tersimpan.");
     } finally {
       setBusy(false);
     }
   };
-  const copy = async (b: BlendPlaylist) => {
-    try {
-      await navigator.clipboard.writeText(blendInviteUrl(b));
-      showToast("Tautan undangan Blend disalin");
-    } catch (e) {
-      showToast(
-        e instanceof Error ? e.message : "Tidak dapat menyalin tautan."
-      );
-    }
-  };
   const openCode = () => {
-    let value = code.trim();
-    try {
-      if (value.startsWith("https://"))
-        value = new URL(value).searchParams.get("code") || "";
-    } catch {
-      value = "";
-    }
-    if (!/^[a-f0-9]{32}$/i.test(value)) {
-      setError("Masukkan kode 32 karakter dari undangan Blend.");
+    let value: string | null = null;
+    try { value = parseBlendInviteInput(code, publicProfileUrl("")); } catch { /* invalid configured origin */ }
+    if (!value) {
+      setError("Masukkan kode 32 karakter atau tautan Blend Easvarafy yang valid.");
       return;
     }
     router.push(`/blend?code=${encodeURIComponent(value.toLowerCase())}`);
   };
   return (
-    <section className="space-y-4" aria-label="Blend Library">
-      <div className="m3-card p-5 space-y-4 bg-gradient-to-br from-[var(--m3-primary-container)] to-[var(--m3-surface)]">
+    <section className="blend-hub space-y-6" aria-label="Blend Library">
+      {shareId && <BlendShareDialog key={shareId} blendId={shareId} onClose={() => setShareId(null)} />}
+      <div className="blend-hub-hero m3-card p-5 sm:p-7 space-y-4">
+        <div className="blend-hub-cover"><BlendCover /></div>
         <div className="flex items-center gap-2">
           <Shuffle className="text-[var(--m3-primary)]" />
           <h2 className="font-display font-bold text-xl">
@@ -200,11 +192,12 @@ function BlendLibraryContent() {
       ) : null}
       <div className="grid sm:grid-cols-2 gap-3">
         {rows.map((b) => (
-          <article key={b.id} className="m3-card p-4 space-y-3">
+          <article key={b.id} className="blend-list-card m3-card p-4 space-y-3">
             <button
               className="text-left w-full space-y-1"
               onClick={() => openDetail({ kind: "blend", id: b.id })}
             >
+              <BlendCover compact />
               <h4 className="font-bold">
                 {b.status === "pending"
                   ? b.creator_id === userId
@@ -231,9 +224,9 @@ function BlendLibraryContent() {
                 <code className="block text-xs break-all select-all">
                   {b.invite_code}
                 </code>
-                <button className="profile-button" onClick={() => void copy(b)}>
-                  <Copy size={14} />
-                  Salin tautan
+                <button className="profile-button" onClick={() => setShareId(b.id)}>
+                  <Share2 size={14} />
+                  Bagikan tautan
                 </button>
               </div>
             )}

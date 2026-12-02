@@ -371,7 +371,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [activeTabState, setActiveTabState] = useState<NavTab>("home");
-  const activeTab = pathname.startsWith("/profile")
+  const activeTab = pathname === "/top-listening" || pathname === "/top-listening/"
+    ? "listeners"
+    : pathname.startsWith("/profile")
     ? "profile"
     : pathname.startsWith("/blend") || pathname.startsWith("/playlist")
     ? "library"
@@ -1760,7 +1762,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
   const setActiveTab = useCallback(
     (tab: NavTab) => {
-      if (tab === "profile") {
+      if (tab === "listeners") {
+        router.push("/top-listening");
+      } else if (tab === "profile") {
         if (!requireAuth("Masuk untuk membuka profil kamu.")) return;
         router.push(
           isNativeApp() ? `/profile/?id=${userId}` : `/profile/${userId}`
@@ -1770,7 +1774,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         if (
           pathname.startsWith("/profile") ||
           pathname.startsWith("/blend") ||
-          pathname.startsWith("/playlist")
+          pathname.startsWith("/playlist") ||
+          pathname.startsWith("/top-listening")
         )
           router.push("/");
       }
@@ -1816,7 +1821,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       if (
         pathname.startsWith("/blend") ||
         pathname.startsWith("/profile") ||
-        pathname.startsWith("/playlist")
+        pathname.startsWith("/playlist") ||
+        pathname.startsWith("/top-listening")
       ) {
         setActiveTabState("home");
         router.push("/");

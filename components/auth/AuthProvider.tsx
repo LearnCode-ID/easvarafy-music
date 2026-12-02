@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { useRouter } from 'next/navigation';
+import { onProfileChanged } from '@/lib/auth/profileSync';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
   ensureProfile,
@@ -107,13 +108,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const handledCallbackRef = useRef<string | null>(null);
 
   const activeUserRef = useRef<string | null>(null);
+  const profileRequest = useRef(0);
   const loadProfile = useCallback(async (uid: string | null) => {
+    const request = ++profileRequest.current;
     if (!uid || !isSupabaseConfigured) {
       setProfile(null);
       return null;
     }
     const next = (await fetchProfile(uid)) ?? (await ensureProfile());
-    if (activeUserRef.current !== uid) {
+    if (activeUserRef.current !== uid || request !== profileRequest.current) {
       releaseImage(next?.avatar_url);
       return null;
     }
@@ -159,9 +162,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(null);
       return null;
     }
-    const next = await loadProfile(userId);
+    // Refresh only: do not attempt account creation if a background read fails.
+    const request = ++profileRequest.current;
+    const next = await fetchProfile(userId);
+    if (activeUserRef.current !== userId || request !== profileRequest.current) {
+      releaseImage(next?.avatar_url);
+      return null;
+    }
+    if (!next) return null; // Keep the last confirmed profile during network errors.
+    setProfile(previous => { releaseImage(previous?.avatar_url); return next; });
+    if (next.is_banned) await supabase.auth.signOut();
     return next;
-  }, [loadProfile, userId]);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!ready || !userId || !isSupabaseConfigured) return;
+    let active = true, pending = false;
+    const refresh = () => {
+      if (!active || pending || document.visibilityState === 'hidden') return;
+      pending = true;
+      void refreshProfile().catch(() => {}).finally(() => { pending = false; });
+    };
+    // Realtime is an accelerator only; polling/focus also work when the
+    // profiles table isn't included in Supabase's realtime publication.
+    const channel = supabase.channel(`own-profile-sync:${userId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` }, refresh).subscribe();
+    const off = onProfileChanged(userId, refresh);
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false; clearInterval(timer); off(); void supabase.removeChannel(channel);
+      window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [ready, userId, refreshProfile]);
 
   const updateProfile = useCallback(
     async (patch: { name?: string; avatar_url?: string | null }): Promise<AuthResult> => {

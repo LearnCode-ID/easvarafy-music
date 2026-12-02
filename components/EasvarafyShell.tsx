@@ -132,6 +132,8 @@ export function EasvarafyShell() {
             <DetailView />
           ) : playlistRoute ? (
             <PlaylistLanding id={playlistId} />
+          ) : pathname === "/top-listening" || pathname === "/top-listening/" ? (
+            <ListenersView />
           ) : pathname.startsWith('/blend') ? (
             <BlendLanding code={query.get('code')} id={query.get('id')} />
           ) : profileId ? (
