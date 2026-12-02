@@ -19,7 +19,7 @@ import {
   Trash2,
   User as UserIcon,
   UserPlus,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAuth } from './auth/AuthProvider';
 import { AccountLoginSecurity } from './security/LoginSecurity';
 import { AccountAvatar } from './auth/AccountMenu';

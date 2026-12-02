@@ -13,7 +13,7 @@ import {
   SkipForward,
   Unlock,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { usePlaybackProgress, useMusic } from './MusicProvider';
 import { findActiveLyricIndexWithOffset } from '@/lib/metrolist/lyricsEngine';

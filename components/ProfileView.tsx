@@ -14,7 +14,7 @@ import {
   Share2,
   UserRound,
   X,
-} from "lucide-react";
+} from '@/components/icons';
 import { useAuth } from "./auth/AuthProvider";
 import { ProfileSocialControls } from "./FollowControls";
 import { VerifiedBadge } from "./auth/VerifiedBadge";

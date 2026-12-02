@@ -9,7 +9,7 @@ import {
   Search,
   Shuffle,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { useMusic } from './MusicProvider';
 import { DetailViewSkeleton } from './Skeletons';

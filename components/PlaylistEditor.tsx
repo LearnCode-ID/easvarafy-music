@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Camera, Loader2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, Loader2, X } from '@/components/icons';
 import { useAuth } from "./auth/AuthProvider";
 import { ArtworkImage } from "./ArtworkImage";
 import {

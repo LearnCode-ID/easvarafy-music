@@ -28,6 +28,12 @@ try {
     await context.addInitScript(({ theme, dockStyle, dynamicColor, playerControlsStyle, accentPreset, forceLite }) => {
       Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: forceLite ? 2 : 8 });
       Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, value: forceLite ? 2 : 8 });
+      window.androidBridge = { postMessage() {} };
+      window.Capacitor = {
+        PluginHeaders: [{ name: 'App', methods: [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'getLaunchUrl', rtype: 'promise' }, { name: 'getInfo', rtype: 'promise' }] }],
+        nativeCallback: () => 'fixture-listener',
+        nativePromise: async (_plugin, method) => method === 'getInfo' ? { version: '1.1.0', build: '34' } : {},
+      };
       window.__browseRenders = 0;
       new PerformanceObserver(list => { window.__browseRenders += list.getEntries().filter(entry => entry.name === 'easvarafy:browse-render').length; }).observe({ type: 'mark' });
       localStorage.setItem('sonora_settings_v1', JSON.stringify({ theme, dockStyle, dynamicColor, playerControlsStyle, accentPreset }));
@@ -89,6 +95,8 @@ try {
     await open.click();
     const dialog = page.getByRole('dialog', { name: 'Now Playing', exact: true });
     await dialog.waitFor();
+    await dialog.getByTestId('player-more-button').locator('svg[data-symbol="MoreHorizontal"]').waitFor();
+    assert.equal(await dialog.getByRole('button', { name: 'Pause', exact: true }).locator('svg').getAttribute('data-symbol-variant'), 'fill');
     if (lite) assert.equal(await page.getByTestId('player-background').getAttribute('data-player-bg-renderer'), 'lite');
     await assertThemeColors(dialog.getByRole('button', { name: 'Pause', exact: true }), '--m3-primary', '--m3-on-primary');
     await dialog.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -106,8 +114,34 @@ try {
     await dialog.getByRole('heading', { name: 'Glass song 0', exact: true }).waitFor();
     await page.waitForFunction(() => { const img = document.querySelector('[data-testid="now-playing-artwork"] img'); return img?.complete && img.naturalWidth > 0; });
     await page.getByTestId('now-playing-content').evaluate(el => { el.scrollTop = 0; });
-    assert.ok((await page.getByTestId('now-playing-artwork').boundingBox()).y >= (width < 640 ? 104 : 50), 'artwork is not clipped behind the header');
+    assert.ok((await page.getByTestId('now-playing-artwork').boundingBox()).y >= (await dialog.locator('header').boundingBox()).y + (await dialog.locator('header').boundingBox()).height, 'artwork is not clipped behind the header');
     await dialog.screenshot({ path: `.cache/glass-player-${width}-${theme}-${dockStyle}-${dynamicColor}-${playerControlsStyle}-${accentPreset}.png` });
+    assert.equal(await dialog.getByTestId('open-equalizer-btn').count(), 0, 'utilities are not duplicated on the player');
+    await dialog.getByTestId('player-more-button').click();
+    const actions = page.getByRole('dialog', { name: 'Opsi lagu', exact: true });
+    await actions.waitFor();
+    assert.equal(await actions.getByRole('button', { name: 'Like track', exact: true }).locator('svg').getAttribute('data-symbol-variant'), 'duotone');
+    const menuBox = await actions.boundingBox();
+    assert.ok(menuBox.x >= 0 && menuBox.x + menuBox.width <= width && menuBox.y >= 0 && menuBox.y + menuBox.height <= 860, 'options popup fits viewport');
+    assert.equal(await actions.getByRole('button', { name: 'Add current track to playlist', exact: true }).count(), 1);
+    assert.equal(await actions.getByRole('button', { name: 'Like track', exact: true }).count(), 1);
+    await actions.getByRole('button', { name: 'Lainnya', exact: true }).click();
+    await actions.getByRole('button', { name: 'Toggle shuffle', exact: true }).click();
+    await actions.getByRole('button', { name: 'Toggle shuffle', exact: true, pressed: true }).waitFor();
+    await actions.getByRole('button', { name: 'Toggle shuffle', exact: true }).click();
+    await actions.getByLabel('Playback speed', { exact: true }).selectOption('1.25');
+    await actions.getByRole('button', { name: 'Kembali', exact: true }).click();
+    await page.screenshot({ path: `.cache/player-actions-${width}-${theme}-${playerControlsStyle}-${accentPreset}.png` });
+    await actions.getByTestId('open-sleep-timer-btn').click();
+    await actions.waitFor({ state: 'hidden' });
+    const sleep = page.getByRole('dialog', { name: 'Sleep Timer', exact: true });
+    await sleep.waitFor();
+    await sleep.getByRole('button', { name: 'Close Sleep Timer', exact: true }).click();
+    await dialog.getByTestId('player-more-button').click();
+    await actions.waitFor();
+    await page.keyboard.press('Escape');
+    await actions.waitFor({ state: 'hidden' });
+    assert.equal(await dialog.getByTestId('player-more-button').evaluate(el => document.activeElement === el), true, 'Escape restores focus to the menu trigger');
     await dialog.getByRole('tab', { name: 'Queue', exact: true }).click();
     await dialog.getByRole('button', { name: /Remove Glass song 1 from queue/ }).waitFor();
     if (dynamicColor && width === 320) {

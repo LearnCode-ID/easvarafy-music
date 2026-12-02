@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Loader2, UserCheck, UserPlus, X } from "lucide-react";
+import { Loader2, UserCheck, UserPlus, X } from '@/components/icons';
 import { useAuth } from "./auth/AuthProvider";
 import { BlendShareDialog } from "./BlendShareDialog";
 import { useMusic } from "./MusicProvider";

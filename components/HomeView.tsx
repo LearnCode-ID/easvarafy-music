@@ -21,7 +21,7 @@ import {
   RefreshCw,
   Search,
   User,
-} from "lucide-react";
+} from '@/components/icons';
 import { safeTracks, trackKey } from "@/lib/recommendation/engine";
 import { useHomeRecommendations } from "@/lib/recommendation/useHomeRecommendations";
 import { useMusic } from "./MusicProvider";
@@ -634,6 +634,9 @@ export function HomeView() {
             <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-tight truncate">
               {greeting}
             </h1>
+            <p className="text-[13px] opacity-60 mt-0.5">
+              Musik pilihan, untuk setiap sisi harimu.
+            </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button

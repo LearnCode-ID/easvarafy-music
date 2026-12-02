@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LayoutDashboard, LogIn, LogOut, Settings, Trophy, User as UserIcon } from 'lucide-react';
+import { LayoutDashboard, LogIn, LogOut, Settings, Trophy, User as UserIcon } from '@/components/icons';
 import { useAuth } from './AuthProvider';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useMusic } from '@/components/MusicProvider';

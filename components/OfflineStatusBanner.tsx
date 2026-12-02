@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { RefreshCw, WifiOff } from 'lucide-react';
+import { RefreshCw, WifiOff } from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { useOnlineStatus } from '@/lib/metrolist/useOfflineLibrary';
 

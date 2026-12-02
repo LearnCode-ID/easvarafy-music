@@ -2,7 +2,7 @@
 
 import { downloadKey } from '@/lib/metrolist/offlineQueue';
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowDownToLine, CheckCircle2, Loader2, Trash2, X } from 'lucide-react';
+import { AlertCircle, ArrowDownToLine, CheckCircle2, Loader2, Trash2, X } from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import type { Track } from '@/lib/metrolist/types';
 import {

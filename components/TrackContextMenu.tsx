@@ -14,7 +14,7 @@ import {
   Play,
   Radio,
   User,
-} from "lucide-react";
+} from '@/components/icons';
 import { useMusic } from "./MusicProvider";
 import { DownloadMenuItem } from "./DownloadButton";
 import type { Track } from "@/lib/metrolist/types";

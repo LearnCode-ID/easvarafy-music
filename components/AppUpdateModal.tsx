@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { ArrowUpCircle, CheckCircle2, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { ArrowUpCircle, CheckCircle2, ShieldAlert, Sparkles, X } from '@/components/icons';
 import {
   checkForAppUpdate,
   dismissAppUpdate,

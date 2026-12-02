@@ -17,7 +17,7 @@ import {
   SkipForward,
   Trophy,
   UserRound,
-} from 'lucide-react';
+} from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import {
   LiquidGlassBackdropLayer,

@@ -2,7 +2,7 @@
 
 import { downloadKey } from '@/lib/metrolist/offlineQueue';
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, ArrowDownToLine, Play, RotateCcw, Shuffle, WifiOff, X } from 'lucide-react';
+import { AlertCircle, ArrowDownToLine, Play, RotateCcw, Shuffle, WifiOff, X } from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { DownloadButton, ProgressRing, useTrackDownloadActions } from './DownloadButton';
 import { useMusic } from './MusicProvider';

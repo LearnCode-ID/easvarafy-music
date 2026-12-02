@@ -20,7 +20,7 @@ import {
   Trash2,
   User,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { ArtworkImage } from './ArtworkImage';
 import { TrackContextMenu } from './TrackContextMenu';

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Share2, Loader2, RefreshCw, Shuffle } from "lucide-react";
+import { Share2, Loader2, RefreshCw, Shuffle } from '@/components/icons';
 import { BlendShareDialog } from "./BlendShareDialog";
 import { parseBlendInviteInput } from "@/lib/social/blendShare";
 import { publicProfileUrl } from "@/lib/social/profilePage";

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from '@/components/icons';
 import { useAuth } from "./auth/AuthProvider";
 import { useMusic } from "./MusicProvider";
 import { ProfileAvatar } from "./ProfileAvatar";
