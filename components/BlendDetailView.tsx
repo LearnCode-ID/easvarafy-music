@@ -1,4 +1,6 @@
 "use client";
+
+import { PageSkeleton } from "./PageSkeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -208,7 +210,7 @@ function BlendDetailContent({ blendId }: { blendId: string }) {
         <ArrowLeft size={16} />
         Kembali
       </button>
-      {loading && <p role="status">Memuat Blend…</p>}
+      {loading && <PageSkeleton variant="list" />}
       {error && (
         <div role="alert" className="m3-card p-4 space-y-2">
           <p className="text-sm">{error}</p>

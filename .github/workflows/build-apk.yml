@@ -1,12 +1,7 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
+  # Manual only: web/UI updates must not trigger another APK build.
   workflow_dispatch:
 
 concurrency:

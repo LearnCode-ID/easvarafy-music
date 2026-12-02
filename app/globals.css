@@ -556,3 +556,16 @@
   --m3-secondary-container: var(--m3-primary-soft);
 }
 .dark { --m3-on-surface: #E6E8EE; --m3-on-surface-variant: #94a3b8; }
+
+/* Profile playlist cards share the app palette and remain usable on touch. */
+.profile-playlist-card { border: 1px solid color-mix(in srgb, var(--m3-on-surface) 8%, transparent); transition: border-color 160ms ease, background-color 160ms ease; }
+.profile-playlist-art { background: var(--m3-surface-container, var(--m3-surface)); }
+.profile-playlist-play { background: var(--m3-primary); color: var(--m3-on-primary); }
+.profile-playlist-share { background: color-mix(in srgb, var(--m3-primary) 12%, transparent); color: var(--m3-primary); }
+.profile-playlists :is(a, button, select):focus-visible,
+.profile-playlist-search:focus-within { outline: 2px solid var(--m3-primary); outline-offset: 3px; }
+@media (hover: hover) { .profile-playlist-card:hover { border-color: color-mix(in srgb, var(--m3-primary) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block { animation: none; }
+  .profile-playlist-card { transition: none; }
+}
