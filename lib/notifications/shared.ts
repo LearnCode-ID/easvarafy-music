@@ -47,9 +47,9 @@ export function audienceLabel(audience: string, role?: string | null): string {
 /** Deep-link presets offered in the admin composer. */
 export const DEEP_LINK_PRESETS: ReadonlyArray<{ value: string; label: string }> = [
   { value: '/', label: 'Beranda' },
-  { value: '/explore', label: 'Jelajah / Cari' },
-  { value: '/?tab=charts', label: 'Chart' },
-  { value: '/?tab=library', label: 'Library' },
+  { value: '/search', label: 'Cari' },
+  { value: '/explore', label: 'Explore / Chart' },
+  { value: '/library', label: 'Library' },
   { value: '/?tab=settings', label: 'Pengaturan' },
 ];
 
@@ -57,7 +57,7 @@ const TAB_ALIASES: Record<string, NavTab> = {
   '': 'home',
   home: 'home',
   beranda: 'home',
-  explore: 'search',
+  explore: 'charts',
   search: 'search',
   cari: 'search',
   jelajah: 'search',
@@ -178,6 +178,7 @@ export function validateComposer(
 }
 
 export interface InboxItem {
+  source?: 'broadcast' | 'social';
   id: string;
   title: string;
   body: string;

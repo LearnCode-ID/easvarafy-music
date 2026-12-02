@@ -8,7 +8,7 @@ import {
   ChevronRight,
   Search,
   Trash2,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Badge, ConfirmDialog, EmptyState } from '@/components/admin/AdminUI';
 import { VerifiedBadge } from '@/components/auth/VerifiedBadge';
 import {
@@ -64,7 +64,7 @@ export default function AdminUsersPage() {
   }, [search, role, status, page]);
 
   useEffect(() => {
-    void load();
+    queueMicrotask(() => { void load(); });
   }, [load]);
 
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -81,17 +81,18 @@ export default function AdminUsersPage() {
       return;
     }
     setBusyId(user.id);
-    const { error: err } = await setUserRole(user.id, nextRole);
+    const { profile: saved, error: err } = await setUserRole(user.id, nextRole);
     setBusyId(null);
-    if (err) {
-      setError(err);
+    if (err || !saved) {
+      setError(err || "Perubahan belum terkonfirmasi.");
       return;
     }
+    setError(null);
     setRows((prev) =>
-      prev.map((r) => (r.id === user.id ? { ...r, role: nextRole } : r))
+      prev.map((r) => (r.id === user.id ? saved : r))
     );
     flash(
-      `${displayNameOf(user, user.email)} sekarang ${roleLabelOf(nextRole)}.`
+      `${displayNameOf(saved, saved.email)} sekarang ${roleLabelOf(saved.role)}.${saved.role !== "user" && saved.show_badges === false ? " Badge publik disembunyikan oleh pengaturan pemilik profil." : ""}`
     );
   };
 
@@ -101,14 +102,16 @@ export default function AdminUsersPage() {
       return;
     }
     setBusyId(user.id);
-    const { error: err } = await setUserBanned(user.id, banned);
+    const { profile: saved, error: err } = await setUserBanned(user.id, banned);
     setBusyId(null);
     setConfirm(null);
     if (err) {
       setError(err);
       return;
     }
-    setRows((prev) => prev.map((r) => (r.id === user.id ? { ...r, is_banned: banned } : r)));
+    if (!saved) { setError('Status akun belum terkonfirmasi.'); return; }
+    setError(null);
+    setRows((prev) => prev.map((r) => (r.id === user.id ? saved : r)));
     flash(`${displayNameOf(user, user.email)} ${banned ? 'diblokir' : 'diaktifkan kembali'}.`);
   };
 
@@ -287,6 +290,7 @@ export default function AdminUsersPage() {
                         >
                           <VerifiedBadge role={user.role} size="xs" />
                           {roleLabelOf(user.role)}
+                          {user.role !== 'user' && user.show_badges === false && <span className="text-[10px] font-normal opacity-70"> · Badge publik disembunyikan</span>}
                         </Badge>
                       </td>
                       <td className="px-3 py-3">
@@ -397,6 +401,7 @@ export default function AdminUsersPage() {
                     >
                       <VerifiedBadge role={user.role} size="xs" />
                       {roleLabelOf(user.role)}
+                          {user.role !== 'user' && user.show_badges === false && <span className="text-[10px] font-normal opacity-70"> · Badge publik disembunyikan</span>}
                     </Badge>
                     <Badge tone={user.is_banned ? 'danger' : 'success'}>
                       {user.is_banned ? 'Diblokir' : 'Aktif'}

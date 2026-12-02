@@ -19,8 +19,9 @@ import {
   Trash2,
   User as UserIcon,
   UserPlus,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAuth } from './auth/AuthProvider';
+import { AccountLoginSecurity } from './security/LoginSecurity';
 import { AccountAvatar } from './auth/AccountMenu';
 import { VerifiedBadge } from './auth/VerifiedBadge';
 import { useMusic } from './MusicProvider';
@@ -347,7 +348,7 @@ export function AccountSettingsSection() {
                   disabled={avatarBusy}
                   onClick={() => {
                     setUrlEditorOpen((v) => !v);
-                    setAvatarUrlDraft(profile?.avatar_url || '');
+                    setAvatarUrlDraft(profile?.avatar_url?.startsWith('https://') ? profile.avatar_url : '');
                   }}
                   className="h-9 px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] text-[12.5px] font-semibold inline-flex items-center gap-1.5 hover:bg-black/10 dark:hover:bg-white/15 disabled:opacity-50 transition-colors"
                 >
@@ -608,6 +609,8 @@ export function AccountSettingsSection() {
               </span>
             </Link>
           )}
+
+          <AccountLoginSecurity />
 
           {/* Sign Out */}
           <div className="px-4 py-3.5 flex items-center justify-between gap-3">

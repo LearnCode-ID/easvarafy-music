@@ -1,7 +1,8 @@
 'use client';
 
+import { buildEditorialCards } from '@/lib/recommendation/editorial';
 import React, { useMemo } from 'react';
-import { ChevronRight, Music2, Play, Plus } from 'lucide-react';
+import { ChevronRight, Music2, Play, Plus } from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { TrackContextMenu } from './TrackContextMenu';
 import type { ContentRegion, HomeShelf, HomeShelfItem, Track } from '@/lib/metrolist/types';
@@ -35,65 +36,64 @@ function dedupeTracksById(tracks: Track[]): Track[] {
 }
 
 /* ============================================================================
- * VARIATION 1: "Pilihan Teratas untuk Anda"
+ * VARIATION 1: "Pilihan utama"
  * Tall rich-toned editorial artist-collage poster cards (3 overlapping circles)
  * ============================================================================ */
 export function TopPicksCollageSection({
   tracks,
   onPlayMix,
+  loading = false,
+  personal = false,
 }: {
   tracks: Track[];
   onPlayMix: (lead: Track, queue: Track[]) => void;
+  loading?: boolean;
+  personal?: boolean;
 }) {
-  const collageCards = useMemo(() => {
-    const unique = dedupeTracksById(tracks);
-    if (unique.length === 0) return [];
+  const collageCards = useMemo(
+    () =>
+      buildEditorialCards(tracks).map((card, index) => ({
+        ...card,
+        palette: COLLAGE_PALETTES[index % COLLAGE_PALETTES.length],
+      })),
+    [tracks]
+  );
 
-    // Group distinct lead artists so every tall poster features a fresh headliner
-    const seenArtists = new Set<string>();
-    const leads: Track[] = [];
-    for (const track of unique) {
-      const primaryArtist = (track.artists?.[0]?.name || track.artist || 'Easvarafy')
-        .split(/[,&]|feat\.|ft\./i)[0]
-        .trim();
-      const key = primaryArtist.toLowerCase();
-      if (!key || seenArtists.has(key)) continue;
-      seenArtists.add(key);
-      leads.push(track);
-      if (leads.length >= 6) break;
-    }
-
-    if (leads.length === 0) return [];
-
-    return leads.map((lead, idx) => {
-      const primaryArtist = (lead.artists?.[0]?.name || lead.artist || 'Easvarafy')
-        .split(/[,&]|feat\.|ft\./i)[0]
-        .trim();
-      const others = unique.filter((t) => t.videoId !== lead.videoId);
-      const circle2 = others[(idx * 2) % Math.max(1, others.length)] || lead;
-      const circle3 = others[(idx * 2 + 1) % Math.max(1, others.length)] || lead;
-      const queue = [lead, ...others.slice(0, 12)];
-      return {
-        id: `collage-${lead.videoId}-${idx}`,
-        lead,
-        artistName: primaryArtist,
-        thumbs: [lead.thumbnail, circle2.thumbnail, circle3.thumbnail],
-        palette: COLLAGE_PALETTES[idx % COLLAGE_PALETTES.length],
-        queue,
-      };
-    });
-  }, [tracks]);
-
-  if (collageCards.length === 0) return null;
+  if (!collageCards.length && loading)
+    return (
+      <section
+        data-testid="home-editorial-loading"
+        aria-label="Memuat pilihan Easvarafy"
+        role="status"
+        aria-busy="true"
+        className="space-y-4"
+      >
+        <span className="sr-only">Menyiapkan musik pilihanmu…</span>
+        <div
+          aria-hidden="true"
+          className="skeleton-block motion-reduce:animate-none h-6 w-56 rounded-lg"
+        />
+        <div aria-hidden="true" className="flex gap-3.5 overflow-hidden">
+          {[0, 1, 2, 3].map((index) => (
+            <div
+              key={index}
+              className="skeleton-block motion-reduce:animate-none w-[228px] sm:w-[248px] h-[300px] sm:h-[318px] rounded-[22px] shrink-0"
+            />
+          ))}
+        </div>
+      </section>
+    );
+  if (!collageCards.length) return null;
 
   return (
     <section
       data-testid="home-top-picks-collage"
+      aria-label="Pilihan utama Easvarafy"
       className="space-y-3 cv-auto"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[21px] sm:text-[23px] font-bold tracking-tight">
-          Pilihan Teratas untuk Anda
+          {personal ? "Pilihan utama" : "Pilihan Easvarafy"}
         </h2>
       </div>
 
@@ -103,8 +103,10 @@ export function TopPicksCollageSection({
             key={card.id}
             type="button"
             onClick={() => onPlayMix(card.lead, card.queue)}
+            aria-label={`Putar pilihan ${card.lead.title}`}
+            data-testid="home-editorial-card"
             style={{ background: card.palette.bg }}
-            className="group relative w-[228px] sm:w-[248px] h-[300px] sm:h-[318px] rounded-[22px] shrink-0 snap-start overflow-hidden text-left p-4 flex flex-col justify-between shadow-lg active:scale-[0.98] transition-transform"
+            className="group relative w-[228px] sm:w-[248px] h-[300px] sm:h-[318px] rounded-[22px] shrink-0 snap-start overflow-hidden text-left p-4 flex flex-col justify-between shadow-lg active:scale-[0.98] transition-transform motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--m3-primary)]"
           >
             {/* Subtle top-right Easvarafy badge */}
             <div className="flex items-center justify-end">
@@ -119,41 +121,52 @@ export function TopPicksCollageSection({
               {/* Primary large circle (top-left) */}
               <div
                 className="absolute left-0 top-0 w-[118px] h-[118px] rounded-full overflow-hidden shadow-xl ring-1"
-                style={{ borderColor: card.palette.ring }}
+                style={{ boxShadow: `0 0 0 1px ${card.palette.ring}, 0 10px 24px rgb(0 0 0 / .16)` }}
               >
                 <ArtworkImage
                   src={card.thumbs[0]}
-                  alt={card.artistName}
+                  alt={card.lead.title}
+                  sizeHint="lg"
                   className="w-full h-full group-hover:scale-105 transition-transform duration-300"
                   rounded="rounded-full"
                 />
               </div>
 
               {/* Secondary medium circle (middle-right) */}
-              <div
-                className="absolute right-0 top-[56px] w-[76px] h-[76px] rounded-full overflow-hidden shadow-xl ring-1"
-                style={{ borderColor: card.palette.ring }}
-              >
-                <ArtworkImage
-                  src={card.thumbs[1]}
-                  alt={`${card.artistName} mix`}
-                  className="w-full h-full group-hover:scale-105 transition-transform duration-300"
-                  rounded="rounded-full"
-                />
-              </div>
+              {card.queue[1] && (
+                <div
+                  className="absolute right-0 top-[56px] w-[76px] h-[76px] rounded-full overflow-hidden shadow-xl ring-1"
+                  style={{ boxShadow: `0 0 0 1px ${card.palette.ring}, 0 10px 24px rgb(0 0 0 / .16)` }}
+                >
+                  <ArtworkImage
+                    src={card.thumbs[1]}
+                    alt={card.queue[1]?.title || ""}
+                    className="w-full h-full group-hover:scale-105 transition-transform duration-300"
+                    rounded="rounded-full"
+                  />
+                </div>
+              )}
 
               {/* Tertiary accent circle (bottom-center-left) */}
-              <div
-                className="absolute left-[46px] bottom-0 w-[68px] h-[68px] rounded-full overflow-hidden shadow-xl ring-1"
-                style={{ borderColor: card.palette.ring }}
+              {card.queue[2] && (
+                <div
+                  className="absolute left-[46px] bottom-0 w-[68px] h-[68px] rounded-full overflow-hidden shadow-xl ring-1"
+                  style={{ boxShadow: `0 0 0 1px ${card.palette.ring}, 0 10px 24px rgb(0 0 0 / .16)` }}
+                >
+                  <ArtworkImage
+                    src={card.thumbs[2]}
+                    alt={card.queue[2]?.title || ""}
+                    className="w-full h-full group-hover:scale-105 transition-transform duration-300"
+                    rounded="rounded-full"
+                  />
+                </div>
+              )}
+              <span
+                aria-hidden="true"
+                className="absolute right-1 bottom-0 w-10 h-10 rounded-full bg-white text-black flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all motion-reduce:transition-none shadow-xl"
               >
-                <ArtworkImage
-                  src={card.thumbs[2]}
-                  alt={`${card.artistName} radio`}
-                  className="w-full h-full group-hover:scale-105 transition-transform duration-300"
-                  rounded="rounded-full"
-                />
-              </div>
+                <Play className="w-4 h-4 fill-current ml-0.5" />
+              </span>
             </div>
 
             {/* Editorial Footer Typography */}
@@ -162,7 +175,7 @@ export function TopPicksCollageSection({
                 Menampilkan {card.artistName}
               </p>
               <p className="text-[16px] font-bold leading-snug text-white line-clamp-2">
-                {card.artistName} &amp; Artis Serupa
+                {card.title}
               </p>
             </div>
           </button>
@@ -199,7 +212,6 @@ export function EditorialFeatureCarousel({
       eyebrow: string;
       title: string;
       subtitle: string;
-      caption: string;
       thumbnail: string;
       accentBg: string;
       onClick: () => void;
@@ -226,13 +238,9 @@ export function EditorialFeatureCarousel({
       const subtitle = item.kind === 'ARTIST' ? 'Artist' : item.artist;
       picked.push({
         id: `story-shelf-${i}-${title}`,
-        eyebrow: item.kind === 'ALBUM' ? 'ALBUM PILIHAN' : 'PLAYLIST KURASI',
+        eyebrow: item.kind === 'ALBUM' ? 'Album' : 'Playlist',
         title,
         subtitle,
-        caption:
-          item.kind === 'ALBUM'
-            ? `Karya pilihan dari ${subtitle} yang wajib diputar.`
-            : `Koleksi lagu pilihan yang disusun untuk suasana hari ini.`,
         thumbnail: item.thumbnail,
         accentBg: backdrops[i % backdrops.length],
         onClick: () => onOpenShelfItem(item, shelf),
@@ -245,10 +253,9 @@ export function EditorialFeatureCarousel({
       const t = uniqueTracks[fallbackIdx];
       picked.push({
         id: `story-track-${t.videoId}`,
-        eyebrow: fallbackIdx === 1 ? 'PILIHAN EDITOR' : 'SEDANG NAIK DAUN',
+        eyebrow: 'Lagu',
         title: t.title,
         subtitle: t.artist,
-        caption: `Dengarkan pilihan populer dari ${t.artist} sekarang.`,
         thumbnail: t.thumbnail,
         accentBg: backdrops[picked.length % backdrops.length],
         onClick: () => onPlayTrack(t, uniqueTracks),
@@ -274,15 +281,9 @@ export function EditorialFeatureCarousel({
           className="group w-[288px] sm:w-[332px] shrink-0 snap-start text-left space-y-2.5 active:scale-[0.985] transition-transform"
         >
           <div className="space-y-0.5 px-0.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider opacity-55">
-              Dengarkan Sekarang
-            </p>
             <h2 className="text-[20px] font-bold tracking-tight leading-tight truncate">
               Top 100: {regionName}
             </h2>
-            <p className="text-[15px] opacity-60 leading-tight truncate">
-              Easvarafy Charts
-            </p>
           </div>
 
           <div className="relative h-[212px] sm:h-[224px] rounded-[20px] overflow-hidden bg-[#ECEEF2] dark:bg-[#EFEFF2] p-4 flex flex-col justify-between shadow-lg">
@@ -310,9 +311,6 @@ export function EditorialFeatureCarousel({
                   backgroundSize: '36px 36px',
                 }}
               />
-              <p className="relative z-10 text-[13px] font-semibold leading-snug text-white drop-shadow-sm pr-10">
-                Lagu-lagu yang paling sering diputar di {regionName}.
-              </p>
               <span className="absolute right-3 bottom-3 w-9 h-9 rounded-full bg-white/25 backdrop-blur-sm text-white flex items-center justify-center group-hover:scale-105 transition-transform">
                 <Play className="w-4 h-4 fill-current ml-0.5" />
               </span>
@@ -350,10 +348,7 @@ export function EditorialFeatureCarousel({
                 className="w-full h-full group-hover:scale-105 transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-3">
-                <p className="text-[13px] font-medium leading-snug text-white/95 line-clamp-2">
-                  {story.caption}
-                </p>
+              <div className="absolute inset-x-0 bottom-0 p-4 flex justify-end">
                 <span className="w-9 h-9 rounded-full bg-white/20 backdrop-blur-sm text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Play className="w-4 h-4 fill-current ml-0.5" />
                 </span>
@@ -443,7 +438,7 @@ export function EssentialsAndAlbumsSection({
           onClick={() => onPlayTrack(essentialsLead, uniqueTracks)}
           className="inline-flex items-center gap-1 text-[21px] sm:text-[23px] font-bold tracking-tight hover:opacity-80 transition-opacity"
         >
-          <span>Album &amp; Essentials Pilihan</span>
+          <span>Album &amp; Essentials</span>
           <ChevronRight className="w-5 h-5 opacity-55" />
         </button>
       </div>
@@ -477,7 +472,6 @@ export function EssentialsAndAlbumsSection({
             <p className="text-[14px] font-semibold leading-snug truncate">
               {leadArtist} Essentials
             </p>
-            <p className="text-[12.5px] opacity-60 truncate">Easvarafy Mix</p>
           </div>
         </button>
 

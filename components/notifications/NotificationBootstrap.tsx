@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Bell, X } from 'lucide-react';
+import { Bell, X } from '@/components/icons';
+import { useAppEnvironment } from '@/lib/native/useAppEnvironment';
+import { canUseMusicShell } from '@/lib/native/distribution';
 import { useAuth } from '@/components/auth/AuthProvider';
 import {
   bootNotifications,
@@ -19,13 +21,15 @@ import { categoryMeta } from '@/lib/notifications/shared';
  * in-app banner when a broadcast arrives while the app is open.
  */
 export function NotificationBootstrap() {
-  const { ready, userId } = useAuth();
+  const { ready, userId, role, isBanned } = useAuth();
+  const environment = useAppEnvironment();
+  const enabled = canUseMusicShell(environment === 'native', ready, role, isBanned);
   const lastUser = useRef<string | null | undefined>(undefined);
 
-  useEffect(() => bootNotifications(), []);
+  useEffect(() => enabled ? bootNotifications() : undefined, [enabled]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!enabled || !ready) return;
     if (lastUser.current === undefined) {
       lastUser.current = userId;
       return;
@@ -34,9 +38,9 @@ export function NotificationBootstrap() {
       lastUser.current = userId;
       onAuthIdentityChanged();
     }
-  }, [ready, userId]);
+  }, [enabled, ready, userId]);
 
-  return <IncomingBanner />;
+  return enabled ? <IncomingBanner /> : null;
 }
 
 function IncomingBanner() {

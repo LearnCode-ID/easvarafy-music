@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, BellOff, CheckCheck, ChevronRight, Loader2, RefreshCw, X } from 'lucide-react';
+import { Bell, BellOff, CheckCheck, ChevronRight, Loader2, RefreshCw, X } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import {
   dismissIncoming,

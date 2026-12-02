@@ -1,3 +1,4 @@
+import { notifyProfileChanged } from '@/lib/auth/profileSync';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { Profile, UserRole } from '@/lib/auth/types';
 
@@ -26,7 +27,7 @@ export interface ListUsersResult {
   error?: string;
 }
 
-const PROFILE_COLUMNS = 'id, email, name, avatar_url, role, is_banned, created_at';
+const PROFILE_COLUMNS = 'id, email, name, avatar_url, role, is_banned, created_at, show_badges';
 
 /**
  * Admin-only reads/writes on `profiles`.
@@ -135,14 +136,24 @@ export async function claimAdminIfNone(): Promise<{ claimed: boolean; error?: st
   return { claimed: Boolean(data) };
 }
 
-export async function setUserRole(id: string, role: UserRole): Promise<{ error?: string }> {
-  const { error } = await supabase.from('profiles').update({ role }).eq('id', id);
-  return error ? { error: error.message } : {};
+export async function setUserRole(id: string, role: UserRole): Promise<{ profile?: Profile; error?: string }> {
+  try {
+    const { data, error } = await supabase.from('profiles').update({ role }).eq('id', id).select(PROFILE_COLUMNS).single();
+    if (error) return { error: error.message };
+    if (!data || data.id !== id || data.role !== role) return { error: 'Perubahan role belum terkonfirmasi di Supabase. Muat ulang dan coba lagi.' };
+    notifyProfileChanged(id);
+    return { profile: data as Profile };
+  } catch { return { error: 'Tidak dapat menyimpan role. Periksa koneksi lalu coba lagi.' }; }
 }
 
-export async function setUserBanned(id: string, isBanned: boolean): Promise<{ error?: string }> {
-  const { error } = await supabase.from('profiles').update({ is_banned: isBanned }).eq('id', id);
-  return error ? { error: error.message } : {};
+export async function setUserBanned(id: string, isBanned: boolean): Promise<{ profile?: Profile; error?: string }> {
+  try {
+    const { data, error } = await supabase.from('profiles').update({ is_banned: isBanned }).eq('id', id).select(PROFILE_COLUMNS).single();
+    if (error) return { error: error.message };
+    if (!data || data.id !== id || data.is_banned !== isBanned) return { error: 'Status blokir belum terkonfirmasi di Supabase.' };
+    notifyProfileChanged(id);
+    return { profile: data as Profile };
+  } catch { return { error: 'Tidak dapat menyimpan status akun. Periksa koneksi lalu coba lagi.' }; }
 }
 
 /**

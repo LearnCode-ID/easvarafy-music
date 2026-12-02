@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Copy, Download, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Download, Sparkles, X } from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { useMusic } from './MusicProvider';
 import { cn } from '@/lib/utils';
