@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy, Download, Share2, Instagram, Music2, MessageCircle } from 'lucide-react';
+import { Copy, Download, Share2, Instagram, Music2, MessageCircle } from '@/components/icons';
 import { PlaylistActionDialog } from './PlaylistActionDialog';
 import { BlendCover } from './BlendCover';
 import { useAuth } from './auth/AuthProvider';

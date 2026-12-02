@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { LocateFixed, Minus, Plus, RotateCcw } from 'lucide-react';
+import { LocateFixed, Minus, Plus, RotateCcw } from '@/components/icons';
 import {
   buildLineWords,
   computeProgressiveBlurPx,

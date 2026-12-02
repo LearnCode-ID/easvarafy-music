@@ -2,7 +2,7 @@
 
 import { buildEditorialCards } from '@/lib/recommendation/editorial';
 import React, { useMemo } from 'react';
-import { ChevronRight, Music2, Play, Plus } from 'lucide-react';
+import { ChevronRight, Music2, Play, Plus } from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { TrackContextMenu } from './TrackContextMenu';
 import type { ContentRegion, HomeShelf, HomeShelfItem, Track } from '@/lib/metrolist/types';

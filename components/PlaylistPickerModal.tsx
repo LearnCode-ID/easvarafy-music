@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, ListMusic, Plus, X } from 'lucide-react';
+import { Check, ListMusic, Plus, X } from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { useBackHandler } from '@/lib/native/backButton';
 

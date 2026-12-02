@@ -21,7 +21,7 @@ import {
   Tag,
   Trash2,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { LibrarySkeleton, LibrarySyncIndicator } from './LibrarySkeleton';
 import { BlendLibrarySection } from './BlendLibrarySection';
 import { ArtworkImage } from './ArtworkImage';

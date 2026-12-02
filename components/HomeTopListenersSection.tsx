@@ -2,7 +2,7 @@
 
 import { ProfileAvatar } from './ProfileAvatar';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Crown, Headphones, ListMusic, Trophy } from 'lucide-react';
+import { ChevronRight, Crown, Headphones, ListMusic, Trophy } from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { VerifiedBadge } from './auth/VerifiedBadge';
 import {
@@ -18,6 +18,7 @@ export function HomeTopListenersSection() {
   const { openDetail, setActiveTab } = useMusic();
   const [listeners, setListeners] = useState<TopListenerEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const monthKey = useMemo(() => getCurrentMonthKey(), []);
   const monthLabel = useMemo(() => formatMonthLabel(monthKey), [monthKey]);
 
@@ -27,6 +28,7 @@ export function HomeTopListenersSection() {
       const res = await fetchMonthlyTopListeners(monthKey, 8);
       if (!active) return;
       setListeners(res.rows);
+      setLoadError(Boolean(res.error));
       setLoading(false);
     };
     void load();
@@ -34,10 +36,6 @@ export function HomeTopListenersSection() {
     window.addEventListener('focus',load);
     return () => { active = false; clearInterval(timer); window.removeEventListener('focus',load); };
   }, [monthKey]);
-
-  if (!loading && listeners.length === 0) {
-    return null;
-  }
 
   return (
     <section className="space-y-3.5">
@@ -71,6 +69,10 @@ export function HomeTopListenersSection() {
             />
           ))}
         </div>
+      ) : listeners.length === 0 ? (
+        <p className="text-sm text-[var(--m3-on-surface-variant)]" role="status">
+          {loadError ? 'Daftar pendengar belum dapat dimuat.' : 'Belum ada pendengar bulan ini.'}
+        </p>
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {listeners.map((entry, idx) => {

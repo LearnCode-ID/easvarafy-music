@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ShieldCheck, ShieldAlert } from 'lucide-react';
+import { ShieldCheck, ShieldAlert } from '@/components/icons';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { PlaylistActionDialog } from '@/components/PlaylistActionDialog';
 import { supabase } from '@/lib/supabase';

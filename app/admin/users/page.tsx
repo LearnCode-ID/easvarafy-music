@@ -8,7 +8,7 @@ import {
   ChevronRight,
   Search,
   Trash2,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Badge, ConfirmDialog, EmptyState } from '@/components/admin/AdminUI';
 import { VerifiedBadge } from '@/components/auth/VerifiedBadge';
 import {

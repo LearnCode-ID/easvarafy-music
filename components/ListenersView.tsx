@@ -16,7 +16,7 @@ import {
   Trophy,
   User as UserIcon,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { useAuth } from './auth/AuthProvider';
 import { VerifiedBadge } from './auth/VerifiedBadge';

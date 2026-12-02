@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Globe2, LockKeyhole, Play, Search, Share2, ListMusic } from 'lucide-react';
+import { Globe2, LockKeyhole, Play, Search, Share2, ListMusic } from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { LibrarySkeleton } from './LibrarySkeleton';
 import { useMusic } from './MusicProvider';

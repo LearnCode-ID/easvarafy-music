@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Bell, X } from 'lucide-react';
+import { Bell, X } from '@/components/icons';
 import { useAppEnvironment } from '@/lib/native/useAppEnvironment';
 import { canUseMusicShell } from '@/lib/native/distribution';
 import { useAuth } from '@/components/auth/AuthProvider';

@@ -11,7 +11,7 @@ import {
   Settings,
   Trophy,
   UserRound,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { SidebarAccount } from './auth/AccountMenu';
 import { NotificationBell } from './notifications/NotificationBell';

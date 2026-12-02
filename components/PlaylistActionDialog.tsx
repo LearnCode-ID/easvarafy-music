@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X } from '@/components/icons';
 import { useBackHandler } from "@/lib/native/backButton";
 
 /** Solid, viewport-level popup: never inserts management panels into the page. */
@@ -13,6 +13,7 @@ export function PlaylistActionDialog({
   onClose,
   children,
   closeLabel = "Tutup pengaturan playlist",
+  appearance = "default",
 }: {
   title: string;
   label?: string;
@@ -20,6 +21,7 @@ export function PlaylistActionDialog({
   onClose: () => void;
   children: ReactNode;
   closeLabel?: string;
+  appearance?: "default" | "player-actions";
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -85,7 +87,7 @@ export function PlaylistActionDialog({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="playlist-dialog-backdrop"
+      className={`playlist-dialog-backdrop${appearance === "player-actions" ? " player-actions-backdrop" : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         if (event.target === event.currentTarget) onClose();

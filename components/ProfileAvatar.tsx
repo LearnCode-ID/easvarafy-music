@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { UserRound } from "lucide-react";
+import { UserRound } from '@/components/icons';
 import { releaseImage, resolveProfileImage } from "@/lib/social/profilePage";
 
 /** Legacy/community consumers can pass either stored references or owner blobs. */

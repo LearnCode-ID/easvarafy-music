@@ -6,41 +6,28 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
-  Clock,
   Disc3,
-  Heart,
   ListMusic,
-  ListPlus,
   Loader2,
   MessageSquareQuote,
-  MoonStar,
+  MoreHorizontal,
   Pause,
-  PictureInPicture2,
   Play,
   Plus,
-  Radio,
   RefreshCw,
-  Repeat,
-  Repeat1,
-  RotateCcw,
-  RotateCw,
   Search,
-  Share2,
-  Shuffle,
   SkipBack,
   SkipForward,
-  Sliders,
   Trash2,
-  Video,
   Volume2,
   VolumeX,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { AodPlayerOverlay } from './AodPlayerOverlay';
 import { ArtworkImage } from './ArtworkImage';
 import { EqualizerSheet, SleepTimerSheet } from './AudioToolsModals';
 import { LyricsShareModal } from './LyricsShareModal';
-import { DownloadButton } from './DownloadButton';
+import { PlayerActionsMenu } from './PlayerActionsMenu';
 import { usePlaybackProgress, useMusic, type UpNextMode } from './MusicProvider';
 import { PlayerBackground } from './PlayerBackground';
 import { PlayerSlider } from './PlayerSlider';
@@ -48,8 +35,6 @@ import { SyncedLyricsView } from './SyncedLyricsView';
 import { formatDuration } from '@/lib/metrolist/lyrics';
 import { cn } from '@/lib/utils';
 import { useBackHandler } from '@/lib/native/backButton';
-
-const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 export function NowPlayingSheet() {
   const {
@@ -70,12 +55,6 @@ export function NowPlayingSheet() {
     seekTo,
     setVolume,
     toggleMute,
-    toggleShuffle,
-    cycleRepeat,
-    isLiked,
-    toggleLike,
-    openPlaylistPicker,
-    startRadio,
     refreshUpNext,
     upNextMode,
     setUpNextMode,
@@ -89,14 +68,8 @@ export function NowPlayingSheet() {
     jumpToQueueIndex,
     removeQueueIndex,
     moveQueueItem,
-    sleepTimerMinutes,
-    sleepTimerEndOfTrack,
     settings,
     updateSettings,
-    showVideoStage,
-    setShowVideoStage,
-    popupMode,
-    toggleBackgroundPopup,
     playbackSource,
   } = useMusic();
   const currentTime = usePlaybackProgress(isNowPlayingOpen);
@@ -107,6 +80,7 @@ export function NowPlayingSheet() {
     else setIsNowPlayingOpen(false);
   });
 
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [aodOpen, setAodOpen] = useState(false);
   const [shareLyricsOpen, setShareLyricsOpen] = useState(false);
   const [eqOpen, setEqOpen] = useState(false);
@@ -136,7 +110,6 @@ export function NowPlayingSheet() {
 
   if (!currentTrack) return null;
 
-  const liked = isLiked(currentTrack.videoId);
   const remainingSec = Math.max(0, duration - currentTime);
   const seekStep = settings.seekDurationSeconds || 10;
   const artRadiusPx = settings.thumbnailCornerRadius ?? 24;
@@ -164,153 +137,20 @@ export function NowPlayingSheet() {
             theme={settings.theme}
           />
 
-          {/* Sheet Top Bar (Zero horizontal clipping on narrow 320px-360px phones) */}
-          <div className="relative z-10 shrink-0 px-3 sm:px-8 pt-3 sm:pt-4 pb-1.5 sm:pb-2 space-y-2 sm:space-y-0">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setIsNowPlayingOpen(false)}
-                aria-label="Close Now Playing"
-                className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 flex items-center justify-center rounded-full liquid-glass text-slate-800 dark:text-white hover:scale-105 transition-transform"
-              >
-                <ChevronDown className="w-5 h-5" />
-              </button>
-
-              {/* Mobile-only compact status label centered cleanly between left & right icons */}
-              <span className="sm:hidden text-xs font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 truncate min-w-0 text-center">
-                {nowPlayingTab === 'player'
-                  ? 'Now Playing'
-                  : nowPlayingTab === 'lyrics'
-                  ? 'Synced Lyrics'
-                  : 'Up Next'}
-              </span>
-
-              {/* Desktop / Tablet Segmented View Switch: Playing | Lyrics | Queue */}
-              <div
-                role="tablist"
-                aria-label="Now Playing sections"
-                className="hidden sm:flex items-center gap-1 p-1 rounded-2xl liquid-glass"
-              >
-                {(
-                  [
-                    { id: 'player', label: 'Playing', icon: Disc3 },
-                    { id: 'lyrics', label: 'Lyrics', icon: MessageSquareQuote },
-                    { id: 'queue', label: 'Queue', icon: ListMusic },
-                  ] as const
-                ).map((tab) => {
-                  const Icon = tab.icon;
-                  const active = nowPlayingTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setNowPlayingTab(tab.id)}
-                      className={cn(
-                        'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0',
-                        active
-                          ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      )}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setAodOpen(true)}
-                  aria-label="Open Ambient Always-On Display"
-                  title="Ambient Always-On Display"
-                  data-testid="open-aod-btn"
-                  className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 flex items-center justify-center rounded-full liquid-glass text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform"
-                >
-                  <MoonStar className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleBackgroundPopup();
-                    setIsNowPlayingOpen(false);
-                  }}
-                  aria-label="Pop out Dynamic Island"
-                  title="Pop out Dynamic Island for background play"
-                  className={cn(
-                    'w-10 h-10 sm:w-11 sm:h-11 shrink-0 flex items-center justify-center rounded-full transition-colors',
-                    popupMode !== 'off'
-                      ? 'bg-[var(--m3-primary)] text-[var(--m3-on-primary)]'
-                      : 'liquid-glass text-slate-700 dark:text-slate-200'
-                  )}
-                >
-                  <PictureInPicture2 className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowVideoStage(!showVideoStage)}
-                  aria-label={showVideoStage ? 'Switch to artwork view' : 'Switch to video view'}
-                  className={cn(
-                    'w-10 h-10 sm:w-auto sm:min-h-[44px] sm:px-3.5 shrink-0 flex items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap',
-                    showVideoStage
-                      ? 'bg-[var(--m3-primary)] text-[var(--m3-on-primary)] font-semibold'
-                      : 'liquid-glass text-slate-700 dark:text-slate-200'
-                  )}
-                >
-                  <Video className="w-4 h-4" />
-                  <span className="hidden sm:inline">Video</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile-only Second Row: Centered Playing | Lyrics | Queue switcher (zero side overflow) */}
-            <div className="flex sm:hidden justify-center">
-              <div
-                role="tablist"
-                aria-label="Now Playing sections mobile"
-                className="inline-flex items-center gap-1 p-1 rounded-2xl liquid-glass max-w-full"
-              >
-                {(
-                  [
-                    { id: 'player', label: 'Playing', icon: Disc3 },
-                    { id: 'lyrics', label: 'Lyrics', icon: MessageSquareQuote },
-                    { id: 'queue', label: 'Queue', icon: ListMusic },
-                  ] as const
-                ).map((tab) => {
-                  const Icon = tab.icon;
-                  const active = nowPlayingTab === tab.id;
-                  return (
-                    <button
-                      key={`m-${tab.id}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setNowPlayingTab(tab.id)}
-                      className={cn(
-                        'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0',
-                        active
-                          ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
-                          : 'text-slate-600 dark:text-slate-300'
-                      )}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <header className="player-sheet-header relative z-10 flex shrink-0 items-center justify-between gap-3 px-5 sm:px-8">
+            <button type="button" onClick={() => setIsNowPlayingOpen(false)} aria-label="Close Now Playing" className="player-header-button">
+              <ChevronDown className="h-6 w-6" />
+            </button>
+            <div className="h-1 w-12 rounded-full bg-current opacity-20" aria-hidden="true" />
+            <button type="button" onClick={() => setActionsOpen(true)} aria-label="Opsi lagu" aria-haspopup="dialog" aria-expanded={actionsOpen} data-testid="player-more-button" className="player-header-button">
+              <MoreHorizontal className="h-6 w-6" />
+            </button>
+          </header>
 
           {/* Main Sheet Content */}
-          <div data-testid="now-playing-content" className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-10 py-3 sm:py-4 flex flex-col items-center">
+          <div data-testid="now-playing-content" className="relative z-10 flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 sm:px-10 py-4 sm:py-6 flex flex-col items-center">
             {nowPlayingTab === 'player' && (
-              <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 items-center my-auto min-w-0">
+              <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center my-auto min-w-0">
                 {/* Left Column: Tactile Artwork with Customizable Corner Radius & Swipe-to-Skip Gesture */}
                 <div className="flex flex-col items-center w-full min-w-0">
                   <motion.div
@@ -331,7 +171,7 @@ export function NowPlayingSheet() {
                     data-testid="now-playing-artwork"
                     data-corner-radius={artRadiusPx}
                     className={cn(
-                      'glass-player-art w-full max-w-[264px] sm:max-w-[360px] aspect-square overflow-hidden shadow-2xl shadow-black/30 ring-1 ring-black/10 dark:ring-white/15',
+                      'glass-player-art player-reference-art w-full aspect-square overflow-hidden shadow-2xl shadow-black/25',
                       settings.swipeToChangeTrack && 'cursor-grab active:cursor-grabbing touch-pan-y'
                     )}
                   >
@@ -346,7 +186,7 @@ export function NowPlayingSheet() {
                 </div>
 
                 {/* Right Column: Track Meta, Animated Progress Slider & Spatial Controls */}
-                <div className="flex flex-col gap-4 sm:gap-5 w-full max-w-md mx-auto min-w-0">
+                <div className="flex flex-col gap-5 sm:gap-6 w-full max-w-md mx-auto min-w-0">
                   <div className="flex items-start justify-between gap-2.5 min-w-0">
                     <div className="min-w-0 flex-1">
                       <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
@@ -363,9 +203,8 @@ export function NowPlayingSheet() {
                           </>
                         )}
                       </p>
-                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                        <DownloadButton track={currentTrack} variant="pill" />
-                        {playbackSource === 'offline' && (
+                      {playbackSource === 'offline' && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
                           <span
                             data-testid="offline-playback-chip"
                             className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
@@ -373,39 +212,14 @@ export function NowPlayingSheet() {
                             <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
                             Memutar dari file offline
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => toggleLike(currentTrack)}
-                        aria-label={liked ? 'Unlike track' : 'Like track'}
-                        className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full metro-surface hover:scale-105 transition-transform"
-                      >
-                        <Heart
-                          className={`w-5 h-5 ${
-                            liked
-                              ? 'fill-[var(--m3-primary)] text-[var(--m3-primary)]'
-                              : 'text-slate-600 dark:text-slate-300'
-                          }`}
-                        />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openPlaylistPicker(currentTrack)}
-                        aria-label="Add current track to playlist"
-                        className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full metro-surface text-slate-600 dark:text-slate-300 hover:scale-105 transition-transform"
-                      >
-                        <ListPlus className="w-5 h-5" />
-                      </button>
-                    </div>
                   </div>
 
                   {/* Multi-Style Interactive Scrub Bar (Squiggly, Wavy, Slim, Default) */}
-                  <div className="glass-progress space-y-1">
+                  <div className="player-progress space-y-1">
                     <PlayerSlider
                       style={settings.sliderStyle}
                       currentTime={currentTime}
@@ -415,28 +229,6 @@ export function NowPlayingSheet() {
                     />
                     <div className="flex items-center justify-between text-xs font-mono-nums text-slate-500 dark:text-slate-400">
                       <span>{formatDuration(currentTime)}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => seekTo(Math.max(0, currentTime - seekStep))}
-                          aria-label={`Rewind ${seekStep} seconds`}
-                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-[11px] font-semibold"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>{seekStep}s</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            seekTo(Math.min(Math.max(duration, currentTime + seekStep), currentTime + seekStep))
-                          }
-                          aria-label={`Forward ${seekStep} seconds`}
-                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-[11px] font-semibold"
-                        >
-                          <span>{seekStep}s</span>
-                          <RotateCw className="w-3 h-3" />
-                        </button>
-                      </div>
                       <span>-{formatDuration(remainingSec)}</span>
                     </div>
                   </div>
@@ -445,7 +237,7 @@ export function NowPlayingSheet() {
                   {useExpressiveControls ? (
                     <div
                       data-testid="v9-expressive-controls"
-                      className="glass-player-controls space-y-2.5"
+                      className="player-transport space-y-2.5"
                     >
                       <div className="flex items-center gap-2 h-[64px]">
                         <motion.button
@@ -464,7 +256,7 @@ export function NowPlayingSheet() {
                                   : 1,
                           }}
                           transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                          className="h-full basis-0 min-w-[60px] flex items-center justify-center rounded-[22px] metro-surface text-slate-800 dark:text-white hover:brightness-110 active:brightness-95 transition-colors"
+                          className="h-full basis-0 min-w-[60px] flex items-center justify-center rounded-full text-slate-800 dark:text-white hover:brightness-110 active:brightness-95 transition-colors"
                         >
                           <SkipBack className="w-6 h-6 fill-current" />
                         </motion.button>
@@ -513,75 +305,18 @@ export function NowPlayingSheet() {
                                   : 1,
                           }}
                           transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                          className="h-full basis-0 min-w-[60px] flex items-center justify-center rounded-[22px] metro-surface text-slate-800 dark:text-white hover:brightness-110 active:brightness-95 transition-colors"
+                          className="h-full basis-0 min-w-[60px] flex items-center justify-center rounded-full text-slate-800 dark:text-white hover:brightness-110 active:brightness-95 transition-colors"
                         >
                           <SkipForward className="w-6 h-6 fill-current" />
                         </motion.button>
                       </div>
 
-                      <div className="flex items-center justify-between px-1">
-                        <button
-                          type="button"
-                          onClick={toggleShuffle}
-                          aria-label="Toggle shuffle"
-                          aria-pressed={queueState.shuffle}
-                          className={cn(
-                            'h-10 px-3.5 rounded-full flex items-center gap-1.5 text-xs font-semibold transition-colors',
-                            queueState.shuffle
-                              ? 'bg-[var(--m3-primary-soft)] text-[var(--m3-primary)]'
-                              : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
-                          )}
-                        >
-                          <Shuffle className="w-4 h-4" />
-                          <span>Shuffle</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={cycleRepeat}
-                          aria-label={`Repeat mode: ${queueState.repeat}`}
-                          className={cn(
-                            'h-10 px-3.5 rounded-full flex items-center gap-1.5 text-xs font-semibold transition-colors',
-                            queueState.repeat !== 'off'
-                              ? 'bg-[var(--m3-primary-soft)] text-[var(--m3-primary)]'
-                              : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
-                          )}
-                        >
-                          {queueState.repeat === 'one' ? (
-                            <Repeat1 className="w-4 h-4" />
-                          ) : (
-                            <Repeat className="w-4 h-4" />
-                          )}
-                          <span>
-                            {queueState.repeat === 'off'
-                              ? 'Repeat'
-                              : queueState.repeat === 'one'
-                                ? 'Repeat One'
-                                : 'Repeat All'}
-                          </span>
-                        </button>
-                      </div>
                     </div>
                   ) : (
                     <div
                       data-testid="classic-controls"
-                      className="glass-player-controls flex items-center justify-between"
+                      className="player-transport flex items-center justify-between"
                     >
-                      <button
-                        type="button"
-                        onClick={toggleShuffle}
-                        aria-label="Toggle shuffle"
-                        aria-pressed={queueState.shuffle}
-                        className={cn(
-                          'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
-                          queueState.shuffle
-                            ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
-                        )}
-                      >
-                        <Shuffle className="w-5 h-5" />
-                      </button>
-
                       <button
                         type="button"
                         onClick={prevTrack}
@@ -615,28 +350,11 @@ export function NowPlayingSheet() {
                         <SkipForward className="w-6 h-6 fill-current" />
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={cycleRepeat}
-                        aria-label={`Repeat mode: ${queueState.repeat}`}
-                        className={cn(
-                          'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
-                          queueState.repeat !== 'off'
-                            ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
-                        )}
-                      >
-                        {queueState.repeat === 'one' ? (
-                          <Repeat1 className="w-5 h-5" />
-                        ) : (
-                          <Repeat className="w-5 h-5" />
-                        )}
-                      </button>
                     </div>
                   )}
 
                   {/* Volume Control */}
-                  <div className="glass-volume flex items-center gap-3">
+                  <div className="player-volume flex items-center gap-3">
                     <button
                       type="button"
                       onClick={toggleMute}
@@ -660,79 +378,6 @@ export function NowPlayingSheet() {
                     />
                   </div>
 
-                  {/* Utility Strip: Radio, Equalizer, Custom Sleep Timer, Playback Speed */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/5 dark:border-white/10">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void startRadio(currentTrack)}
-                        className="h-9 px-3 rounded-xl metro-surface text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-[var(--m3-primary)] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <Radio className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
-                        <span>Radio</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setEqOpen(true)}
-                        data-testid="open-equalizer-btn"
-                        aria-label="Open Audio Equalizer"
-                        className={cn(
-                          'h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0',
-                          (settings.equalizerPreset && settings.equalizerPreset !== 'FLAT') ||
-                            settings.bassBoostEnabled
-                            ? 'bg-[var(--m3-primary-soft)] text-[var(--m3-primary)]'
-                            : 'metro-surface text-slate-700 dark:text-slate-200 hover:text-[var(--m3-primary)]'
-                        )}
-                      >
-                        <Sliders className="w-3.5 h-3.5" />
-                        <span>EQ</span>
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setSleepSheetOpen(true)}
-                        data-testid="open-sleep-timer-btn"
-                        aria-label="Configure Sleep Timer"
-                        className={cn(
-                          'h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0',
-                          sleepTimerMinutes !== null || sleepTimerEndOfTrack
-                            ? 'bg-[var(--m3-primary-soft)] text-[var(--m3-primary)]'
-                            : 'metro-surface text-slate-700 dark:text-slate-200 hover:text-[var(--m3-primary)]'
-                        )}
-                      >
-                        <Clock className="w-3.5 h-3.5" />
-                        <span className="font-mono-nums">
-                          {sleepTimerEndOfTrack
-                            ? 'End Track'
-                            : sleepTimerMinutes !== null
-                              ? `${sleepTimerMinutes}m`
-                              : 'Sleep'}
-                        </span>
-                      </button>
-
-                      <select
-                        aria-label="Playback speed"
-                        value={settings.playbackRate}
-                        onChange={(e) =>
-                          updateSettings({ playbackRate: Number(e.target.value) })
-                        }
-                        className="h-9 px-2.5 rounded-xl metro-surface text-xs font-mono-nums font-medium text-slate-700 dark:text-slate-200 focus:outline-none"
-                      >
-                        {SPEED_OPTIONS.map((rate) => (
-                          <option
-                            key={rate}
-                            value={rate}
-                            className="bg-white dark:bg-[#1A1B20]"
-                          >
-                            {rate}x
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
                 </div>
               </div>
             )}
@@ -755,15 +400,6 @@ export function NowPlayingSheet() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShareLyricsOpen(true)}
-                    data-testid="open-lyrics-share-btn"
-                    className="h-10 px-3.5 rounded-full metro-surface text-xs font-semibold text-slate-800 dark:text-white hover:text-[var(--m3-primary)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-                  >
-                    <Share2 className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
-                    <span>Share Card</span>
-                  </button>
                 </div>
 
                 {lyricsLoading ? (
@@ -1055,6 +691,14 @@ export function NowPlayingSheet() {
             )}
           </div>
 
+          <div role="tablist" className="player-sheet-tabs relative z-10 flex shrink-0 items-center justify-center gap-12" aria-label="Now Playing sections">
+            {([
+              { id: 'lyrics', label: 'Lyrics', icon: MessageSquareQuote },
+              { id: 'player', label: 'Playing', icon: Disc3 },
+              { id: 'queue', label: 'Queue', icon: ListMusic },
+            ] as const).map(tab => <button type="button" key={tab.id} onClick={() => setNowPlayingTab(tab.id)} role="tab" aria-selected={nowPlayingTab === tab.id} aria-label={tab.label} className={cn('player-header-button', nowPlayingTab === tab.id ? 'text-[var(--m3-primary)]' : 'opacity-60')}><tab.icon className="h-6 w-6" /></button>)}
+          </div>
+          {actionsOpen && <PlayerActionsMenu onClose={() => setActionsOpen(false)} onSleep={() => setSleepSheetOpen(true)} onEqualizer={() => setEqOpen(true)} onAmbient={() => setAodOpen(true)} onShareLyrics={() => setShareLyricsOpen(true)} onSeekBackward={() => seekTo(Math.max(0, currentTime - seekStep))} onSeekForward={() => seekTo(Math.min(duration || currentTime + seekStep, currentTime + seekStep))} />}
           <AodPlayerOverlay open={aodOpen} onClose={() => setAodOpen(false)} />
           <LyricsShareModal
             open={shareLyricsOpen}

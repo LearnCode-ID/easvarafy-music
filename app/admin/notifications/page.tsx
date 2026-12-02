@@ -16,7 +16,7 @@ import {
   Trash2,
   Users,
   Wifi,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Badge, ConfirmDialog, EmptyState, StatCard } from '@/components/admin/AdminUI';
 import { useAuth } from '@/components/auth/AuthProvider';
 import {

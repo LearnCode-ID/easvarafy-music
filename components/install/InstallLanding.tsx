@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ArrowDownToLine, ArrowUpRight, Headphones, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, Headphones, ShieldCheck, Smartphone } from '@/components/icons';
 import { androidOpenIntent, APK_DOWNLOAD_URL } from '@/lib/native/distribution';
 import { APP_UPDATE_URL } from '@/lib/app/version';
 import { useAuth } from '@/components/auth/AuthProvider';

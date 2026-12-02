@@ -10,7 +10,7 @@ import {
   PictureInPicture2,
   Play,
   SkipForward,
-} from 'lucide-react';
+} from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { LiquidGlassBackdropLayer } from './LiquidGlassSurface';
 import { usePlaybackProgress, useMusic } from './MusicProvider';

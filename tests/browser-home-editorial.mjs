@@ -128,7 +128,10 @@ try {
       );
       const text = await page.locator("main").innerText();
       assert.doesNotMatch(text, /YouTube Music|Artis Serupa|Top 100/);
-      assert.doesNotMatch(text, /Musik pilihan, untuk setiap sisi harimu|Berdasarkan preferensi mendengarkanmu|Temukan lagu berikutnya yang kamu suka|Swipe tracks|wajib diputar/);
+      await page.getByText('Musik pilihan, untuk setiap sisi harimu.', { exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Top Pendengar Bulan Ini', exact: true }).waitFor();
+      await page.getByText('Belum ada pendengar bulan ini.', { exact: true }).waitFor();
+      assert.doesNotMatch(text, /Berdasarkan preferensi mendengarkanmu|Temukan lagu berikutnya yang kamu suka|Swipe tracks|wajib diputar/);
       await shelf.getByRole('heading', { name: 'Pilihan Easvarafy', exact: true }).waitFor();
       assert.ok(text.includes('Fixture artist'), 'artist metadata remains visible');
       assert.ok(text.includes('Putar semua'), 'play actions keep visible labels');

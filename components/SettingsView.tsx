@@ -47,7 +47,7 @@ import {
   VideoOff,
   Waves,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { hasNativeDownloads, getWifiOnly, setWifiOnly } from '@/lib/native/downloads';
 import { clearAllDownloads, formatBytes, getOfflineStorageUsage } from '@/lib/metrolist/offlineAudio';

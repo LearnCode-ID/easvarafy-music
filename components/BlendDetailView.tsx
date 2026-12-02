@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Shuffle,
   Users,
-} from "lucide-react";
+} from '@/components/icons';
 import { useAuth } from "./auth/AuthProvider";
 import { useMusic } from "./MusicProvider";
 import { ArtworkImage } from "./ArtworkImage";

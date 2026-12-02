@@ -20,7 +20,7 @@ import {
   Share2,
   Shuffle,
   Trash2,
-} from "lucide-react";
+} from '@/components/icons';
 import { useAuth } from "./auth/AuthProvider";
 import { useMusic } from "./MusicProvider";
 import { ArtworkImage } from "./ArtworkImage";

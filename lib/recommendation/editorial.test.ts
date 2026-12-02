@@ -1,9 +1,27 @@
-import { test } from "node:test";
+import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildEditorialCards } from "./editorial";
-import { TopPicksCollageSection } from "@/components/HomeEditorialSections";
+import { build } from 'esbuild';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
+
+let TopPicksCollageSection: typeof import('@/components/HomeEditorialSections').TopPicksCollageSection;
+// Resolve the import-only SF package as ESM, retaining the real UI for SSR tests.
+before(async () => {
+  const dependencies = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies);
+  const bundled = await build({
+    stdin: { contents: "export { TopPicksCollageSection } from './components/HomeEditorialSections';", resolveDir: process.cwd(), loader: 'tsx' },
+    bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent',
+    external: dependencies.filter(name => name !== 'sf-symbols-lib'),
+  });
+  mkdirSync('.cache', { recursive: true });
+  const path = resolve('.cache/sf-editorial-unit.cjs');
+  writeFileSync(path, bundled.outputFiles[0].text);
+  ({ TopPicksCollageSection } = createRequire(resolve('package.json'))(path));
+});
 import type { Track } from "@/lib/metrolist/types";
 
 const track = (index: number): Track => ({

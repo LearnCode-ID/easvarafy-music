@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 export function AuthShell({
