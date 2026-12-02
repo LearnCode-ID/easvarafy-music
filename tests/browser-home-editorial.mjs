@@ -34,6 +34,15 @@ try {
           localStorage.setItem("sonora_settings_v1", JSON.stringify({ theme })),
         scheme
       );
+      // The music shell is APK-first. Simulate only the native bridge in fixtures.
+      await context.addInitScript(() => {
+        window.androidBridge = { postMessage() {} };
+        window.Capacitor = {
+          PluginHeaders: [{ name: 'App', methods: [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'getLaunchUrl', rtype: 'promise' }, { name: 'getInfo', rtype: 'promise' }] }],
+          nativeCallback: () => 'fixture-listener',
+          nativePromise: async (_plugin, method) => method === 'getInfo' ? { version: '1.1.0', build: '34' } : {},
+        };
+      });
       const page = await context.newPage();
       page.on("pageerror", (e) => errors.push(e.message));
       let release;
@@ -119,6 +128,10 @@ try {
       );
       const text = await page.locator("main").innerText();
       assert.doesNotMatch(text, /YouTube Music|Artis Serupa|Top 100/);
+      assert.doesNotMatch(text, /Musik pilihan, untuk setiap sisi harimu|Berdasarkan preferensi mendengarkanmu|Temukan lagu berikutnya yang kamu suka|Swipe tracks|wajib diputar/);
+      await shelf.getByRole('heading', { name: 'Pilihan Easvarafy', exact: true }).waitFor();
+      assert.ok(text.includes('Fixture artist'), 'artist metadata remains visible');
+      assert.ok(text.includes('Putar semua'), 'play actions keep visible labels');
       const covered = new Set(
         await cards
           .locator("img")
@@ -142,11 +155,43 @@ try {
           exact: true,
         })
         .waitFor();
+      // Navigation stays inside the mounted music shell and updates real URLs.
+      const nav = width >= 1024
+        ? page.getByRole('complementary', { name: 'Primary navigation' })
+        : page.getByRole('navigation', { name: 'Mobile navigation' });
+      const destinations = [
+        ['Search', '/search', () => page.getByRole('textbox', { name: 'Search YouTube Music' })],
+        ['Library', '/library', () => page.getByTestId('library-view')],
+        ['Explore', '/explore', () => page.getByTestId('explore-charts-view')],
+      ];
+      for (const [label, path, view] of destinations) {
+        await nav.getByRole('button', { name: label, exact: true }).click();
+        await page.waitForURL(`${base}${path}`);
+        await view().waitFor();
+        await nav.getByRole('button', { name: label, exact: true, current: 'page' }).waitFor();
+        await page.getByRole('button', { name: 'Open Now Playing for Fixture song 0', exact: true }).waitFor();
+      }
+      await page.goBack();
+      await page.waitForURL(`${base}/library`);
+      await page.getByTestId('library-view').waitFor();
+      await page.goForward();
+      await page.waitForURL(`${base}/explore`);
+      await page.getByTestId('explore-charts-view').waitFor();
+      for (const [, path, view] of destinations) {
+        await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+        await view().waitFor();
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await view().waitFor();
+        assert.equal(new URL(page.url()).pathname, path);
+      }
+      await nav.getByRole('button', { name: 'Home', exact: true }).click();
+      await page.waitForURL(`${base}/`);
+      await page.getByTestId('home-top-picks-collage').waitFor();
       await context.close();
     }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS restored Home editorial: large Easvarafy collage covers, real ranked partition/no duplicates, genuine artwork URLs, loading geometry, play action, quiet provider copy, 320/390/1366 light+dark, reduced motion, no overflow/runtime errors. Test-owned provider/artwork fixtures, not production data."
+    "PASS restored Home editorial: large Easvarafy collage covers, real ranked partition/no duplicates, genuine artwork URLs, loading geometry, play action, quiet provider copy, 320/390/1366 light+dark, reduced motion, canonical tab URLs/direct loads/reloads/back-forward, preserved player during navigation, no overflow/runtime errors. Test-owned provider/artwork fixtures, not production data."
   );
 } finally {
   await browser.close();

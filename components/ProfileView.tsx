@@ -2,12 +2,12 @@
 
 import { onProfileChanged } from "@/lib/auth/profileSync";
 import { createPortal } from "react-dom";
+import { StreakFlame } from "./StreakFlame";
 import { PageSkeleton } from "./PageSkeleton";
 import { ProfilePlaylists } from "./ProfilePlaylists";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,
-  Flame,
   Loader2,
   LockKeyhole,
   Pencil,
@@ -315,15 +315,10 @@ function ProfileViewContent({ userId }: { userId: string }) {
           aria-label="Streak harian"
         >
           <div className="flex items-center gap-4">
-            <Flame
-              className={`h-14 w-14 shrink-0 text-[var(--m3-primary)] ${
-                data.streak.active_today ? "profile-flame" : ""
-              }`}
-              fill={data.streak.active_today ? "currentColor" : "none"}
-            />
+            <StreakFlame active={data.streak.active_today} />
             <div>
               <p>
-                <strong className="text-3xl font-bold text-[var(--m3-primary)]">
+                <strong className="streak-count text-3xl font-bold">
                   {data.streak.current}
                 </strong>{" "}
                 hari berturut-turut
@@ -347,8 +342,8 @@ function ProfileViewContent({ userId }: { userId: string }) {
                 }`}
                 className={`h-6 rounded-md ${
                   day.active
-                    ? "bg-[var(--m3-primary)]"
-                    : "bg-[var(--m3-surface-container-highest)]"
+                    ? "streak-day-lit"
+                    : "streak-day-idle"
                 }`}
               />
             ))}

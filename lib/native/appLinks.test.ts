@@ -88,7 +88,11 @@ test('cleanup during async registration removes listener and does not navigate',
 
 test('homepage/explore and valid Blend links open in native without claiming auth or API', () => {
   assert.equal(nativeAppLinkPath(`${origin}/?open_app=1`), '/');
-  assert.equal(nativeAppLinkPath(`${origin}/explore`), '/explore/');
+  for (const route of ['search', 'library', 'explore']) {
+    assert.equal(nativeAppLinkPath(`${origin}/${route}`), `/${route}/`);
+    assert.equal(nativeAppLinkPath(`${origin}/${route}/?open_app=1`), `/${route}/`);
+    assert.equal(nativeAppLinkPath(`${origin}/${route}/unsafe`), null);
+  }
   assert.equal(nativeAppLinkPath(`${origin}/blend?code=${'a'.repeat(32)}`), `/blend/?code=${'a'.repeat(32)}`);
   assert.equal(nativeAppLinkPath(`${origin}/blend?id=${id}`), `/blend/?id=${id}`);
   for (const path of ['/api/music/home', '/.well-known/assetlinks.json', '/auth/callback', '/admin/login', '/blend?code=bad']) {

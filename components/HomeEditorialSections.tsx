@@ -36,7 +36,7 @@ function dedupeTracksById(tracks: Track[]): Track[] {
 }
 
 /* ============================================================================
- * VARIATION 1: "Pilihan Teratas untuk Anda"
+ * VARIATION 1: "Pilihan utama"
  * Tall rich-toned editorial artist-collage poster cards (3 overlapping circles)
  * ============================================================================ */
 export function TopPicksCollageSection({
@@ -93,7 +93,7 @@ export function TopPicksCollageSection({
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[21px] sm:text-[23px] font-bold tracking-tight">
-          {personal ? "Pilihan Teratas untuk Anda" : "Pilihan Easvarafy"}
+          {personal ? "Pilihan utama" : "Pilihan Easvarafy"}
         </h2>
       </div>
 
@@ -212,7 +212,6 @@ export function EditorialFeatureCarousel({
       eyebrow: string;
       title: string;
       subtitle: string;
-      caption: string;
       thumbnail: string;
       accentBg: string;
       onClick: () => void;
@@ -239,13 +238,9 @@ export function EditorialFeatureCarousel({
       const subtitle = item.kind === 'ARTIST' ? 'Artist' : item.artist;
       picked.push({
         id: `story-shelf-${i}-${title}`,
-        eyebrow: item.kind === 'ALBUM' ? 'ALBUM PILIHAN' : 'PLAYLIST KURASI',
+        eyebrow: item.kind === 'ALBUM' ? 'Album' : 'Playlist',
         title,
         subtitle,
-        caption:
-          item.kind === 'ALBUM'
-            ? `Karya pilihan dari ${subtitle} yang wajib diputar.`
-            : `Koleksi lagu pilihan yang disusun untuk suasana hari ini.`,
         thumbnail: item.thumbnail,
         accentBg: backdrops[i % backdrops.length],
         onClick: () => onOpenShelfItem(item, shelf),
@@ -258,10 +253,9 @@ export function EditorialFeatureCarousel({
       const t = uniqueTracks[fallbackIdx];
       picked.push({
         id: `story-track-${t.videoId}`,
-        eyebrow: fallbackIdx === 1 ? 'PILIHAN EDITOR' : 'SEDANG NAIK DAUN',
+        eyebrow: 'Lagu',
         title: t.title,
         subtitle: t.artist,
-        caption: `Dengarkan pilihan populer dari ${t.artist} sekarang.`,
         thumbnail: t.thumbnail,
         accentBg: backdrops[picked.length % backdrops.length],
         onClick: () => onPlayTrack(t, uniqueTracks),
@@ -287,15 +281,9 @@ export function EditorialFeatureCarousel({
           className="group w-[288px] sm:w-[332px] shrink-0 snap-start text-left space-y-2.5 active:scale-[0.985] transition-transform"
         >
           <div className="space-y-0.5 px-0.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider opacity-55">
-              Dengarkan Sekarang
-            </p>
             <h2 className="text-[20px] font-bold tracking-tight leading-tight truncate">
               Top 100: {regionName}
             </h2>
-            <p className="text-[15px] opacity-60 leading-tight truncate">
-              Easvarafy Charts
-            </p>
           </div>
 
           <div className="relative h-[212px] sm:h-[224px] rounded-[20px] overflow-hidden bg-[#ECEEF2] dark:bg-[#EFEFF2] p-4 flex flex-col justify-between shadow-lg">
@@ -323,9 +311,6 @@ export function EditorialFeatureCarousel({
                   backgroundSize: '36px 36px',
                 }}
               />
-              <p className="relative z-10 text-[13px] font-semibold leading-snug text-white drop-shadow-sm pr-10">
-                Lagu-lagu yang paling sering diputar di {regionName}.
-              </p>
               <span className="absolute right-3 bottom-3 w-9 h-9 rounded-full bg-white/25 backdrop-blur-sm text-white flex items-center justify-center group-hover:scale-105 transition-transform">
                 <Play className="w-4 h-4 fill-current ml-0.5" />
               </span>
@@ -363,10 +348,7 @@ export function EditorialFeatureCarousel({
                 className="w-full h-full group-hover:scale-105 transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-3">
-                <p className="text-[13px] font-medium leading-snug text-white/95 line-clamp-2">
-                  {story.caption}
-                </p>
+              <div className="absolute inset-x-0 bottom-0 p-4 flex justify-end">
                 <span className="w-9 h-9 rounded-full bg-white/20 backdrop-blur-sm text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Play className="w-4 h-4 fill-current ml-0.5" />
                 </span>
@@ -456,7 +438,7 @@ export function EssentialsAndAlbumsSection({
           onClick={() => onPlayTrack(essentialsLead, uniqueTracks)}
           className="inline-flex items-center gap-1 text-[21px] sm:text-[23px] font-bold tracking-tight hover:opacity-80 transition-opacity"
         >
-          <span>Album &amp; Essentials Pilihan</span>
+          <span>Album &amp; Essentials</span>
           <ChevronRight className="w-5 h-5 opacity-55" />
         </button>
       </div>
@@ -490,7 +472,6 @@ export function EssentialsAndAlbumsSection({
             <p className="text-[14px] font-semibold leading-snug truncate">
               {leadArtist} Essentials
             </p>
-            <p className="text-[12.5px] opacity-60 truncate">Easvarafy Mix</p>
           </div>
         </button>
 

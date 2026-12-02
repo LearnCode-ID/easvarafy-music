@@ -18,6 +18,7 @@ import {
   createSnapshotStore,
   type SnapshotStore,
 } from "@/lib/ui/snapshotStore";
+import { tabPath, tabForPath } from "@/lib/navigation/tabs";
 import { playlistPath } from "@/lib/social/playlistPage";
 import { usePathname, useRouter } from "next/navigation";
 import { isNativeApp } from "@/lib/auth/native";
@@ -371,13 +372,13 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [activeTabState, setActiveTabState] = useState<NavTab>("home");
-  const activeTab = pathname === "/top-listening" || pathname === "/top-listening/"
-    ? "listeners"
-    : pathname.startsWith("/profile")
-    ? "profile"
-    : pathname.startsWith("/blend") || pathname.startsWith("/playlist")
-    ? "library"
-    : activeTabState;
+  const activeTab = pathname === "/"
+    ? activeTabState
+    : tabForPath(pathname) ?? (pathname.startsWith("/profile")
+      ? "profile"
+      : pathname.startsWith("/blend") || pathname.startsWith("/playlist")
+      ? "library"
+      : "home");
   const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null);
 
   const [queueState, setQueueState] = useState<QueueState>(createQueueState);
@@ -1511,11 +1512,14 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   }, [loadTrackIntoEngine, stopLocalAudio, showToast]);
 
   // Opened without internet: go straight to the Library (offline downloads).
+  const checkedOfflineLaunch = useRef(false);
   useEffect(() => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      queueMicrotask(() => setActiveTabState("library"));
+    if (checkedOfflineLaunch.current) return;
+    checkedOfflineLaunch.current = true;
+    if (pathname === "/" && typeof navigator !== "undefined" && navigator.onLine === false) {
+      router.replace("/library");
     }
-  }, []);
+  }, [pathname, router]);
 
   // Real equalizer for downloaded songs (Web Audio on the <audio> element).
   // The YouTube IFrame cannot be processed, so this only affects offline playback.
@@ -1762,8 +1766,12 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
   const setActiveTab = useCallback(
     (tab: NavTab) => {
-      if (tab === "listeners") {
-        router.push("/top-listening");
+      const destination = tabPath(tab);
+      if (destination) {
+        setActiveTabState("home");
+        if (pathname.replace(/\/$/, "") !== destination.replace(/\/$/, "")) {
+          router.push(destination);
+        }
       } else if (tab === "profile") {
         if (!requireAuth("Masuk untuk membuka profil kamu.")) return;
         router.push(
@@ -1771,13 +1779,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         );
       } else {
         setActiveTabState(tab);
-        if (
-          pathname.startsWith("/profile") ||
-          pathname.startsWith("/blend") ||
-          pathname.startsWith("/playlist") ||
-          pathname.startsWith("/top-listening")
-        )
-          router.push("/");
+        if (pathname !== "/") router.push("/");
       }
       setDetailTarget(null);
     },
@@ -1798,8 +1800,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         router.push(`/blend?id=${target.id}`);
         setDetailTarget(null);
       } else if (!target && !options?.keepRoute && pathname.startsWith("/playlist")) {
-        setActiveTabState("library");
-        router.push("/");
+        setActiveTabState("home");
+        router.push("/library");
         setDetailTarget(null);
       } else if (!target && !options?.keepRoute && pathname.startsWith("/blend")) {
         router.push("/blend");
@@ -1822,7 +1824,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         pathname.startsWith("/blend") ||
         pathname.startsWith("/profile") ||
         pathname.startsWith("/playlist") ||
-        pathname.startsWith("/top-listening")
+        pathname.startsWith("/top-listening") ||
+        (tabForPath(pathname) !== null && pathname !== "/")
       ) {
         setActiveTabState("home");
         router.push("/");

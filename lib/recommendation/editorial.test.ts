@@ -56,7 +56,7 @@ test("Easvarafy editorial presentation restores large branded covers and accurat
       onPlayMix: () => {},
     })
   );
-  assert.match(html, /Pilihan Teratas untuk Anda/);
+  assert.match(html, /Pilihan utama/);
   assert.match(html, /Easvarafy/);
   assert.equal(
     (html.match(/data-testid="home-editorial-card"/g) || []).length,

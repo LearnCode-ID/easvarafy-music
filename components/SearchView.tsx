@@ -703,10 +703,10 @@ export function SearchView() {
               <div className="rounded-[28px] metro-surface p-8 text-center space-y-2">
                 <FolderSearch className="w-8 h-8 mx-auto text-[var(--m3-primary)] opacity-80" />
                 <p className="text-base font-bold text-slate-950 dark:text-white">
-                  Instant Local Library Search
+                  Cari di Library
                 </p>
                 <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                  Type a song, artist, album, playlist name, or tag (like &ldquo;Weeknd&rdquo;, &ldquo;Night&rdquo;, or &ldquo;Focus&rdquo;) to filter your offline vault instantly.
+                  Cari lagu, artis, album, playlist, atau tag.
                 </p>
               </div>
               {searchHistory.length > 0 && (
