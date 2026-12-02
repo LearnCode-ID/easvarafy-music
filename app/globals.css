@@ -597,3 +597,17 @@
 .blend-detail-cover { max-width: 220px; margin-inline: auto; }
 @media (min-width: 640px) { .blend-hub-cover { float: right; width: 180px; margin: 0 0 20px 28px; } .blend-hub-hero::after { content: ''; display: block; clear: both; } }
 @media (prefers-reduced-motion: no-preference) { .blend-share-option { transition: background-color 160ms ease, transform 160ms ease; } .blend-share-option:active { transform: scale(.97); } }
+
+/* Streak fire is deliberately independent of the selectable theme accent. */
+.streak-flame-lit { filter: drop-shadow(0 2px 5px #fb6b1838); }
+.streak-flame-idle { opacity: .72; }
+.streak-count { color: #C2410C; }
+.dark .streak-count { color: #FFAA4D; }
+.streak-day-lit { background: linear-gradient(145deg, #FFD166 0%, #FF8A00 58%, #F04416 100%); box-shadow: inset 0 0 0 1px #d95e1633; }
+.streak-day-idle { background: #64748b1a; }
+.dark .streak-day-idle { background: #cbd5e10b; }
+@media (forced-colors: active) {
+  .streak-count { color: CanvasText; }
+  .streak-day-lit { background: Highlight; border: 1px solid Highlight; }
+  .streak-day-idle { border: 1px solid GrayText; }
+}

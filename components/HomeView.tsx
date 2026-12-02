@@ -15,13 +15,11 @@ import React, {
 import { motion } from "motion/react";
 import {
   Disc3,
-  Flame,
   ListMusic,
   Play,
   Radio,
   RefreshCw,
   Search,
-  Sparkles,
   User,
 } from "lucide-react";
 import { safeTracks, trackKey } from "@/lib/recommendation/engine";
@@ -636,9 +634,6 @@ export function HomeView() {
             <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-tight truncate">
               {greeting}
             </h1>
-            <p className="text-[13px] opacity-60 mt-0.5 truncate">
-              Musik pilihan, untuk setiap sisi harimu.
-            </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -708,7 +703,7 @@ export function HomeView() {
                 }
                 className="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] text-[12px] font-semibold"
               >
-                <Play className="w-3.5 h-3.5 fill-current" /> Play Mix
+                <Play className="w-3.5 h-3.5 fill-current" /> Putar mix
               </button>
             )}
           </div>
@@ -756,7 +751,7 @@ export function HomeView() {
             </div>
           ) : (
             <div className="rounded-3xl metro-surface p-6 text-[13.5px] opacity-65">
-              No tracks found for this mood right now.
+              Belum ada lagu untuk suasana ini.
             </div>
           )}
         </section>
@@ -799,10 +794,6 @@ export function HomeView() {
                 </button>
 
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-[11.5px] font-bold uppercase tracking-wider text-[var(--m3-primary)] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Lagu aktif
-                  </p>
                   <h2 className="text-[18px] sm:text-[22px] font-bold tracking-tight truncate">
                     {spotlightTrack.title}
                   </h2>
@@ -839,11 +830,6 @@ export function HomeView() {
             <section className="space-y-3 cv-auto">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider opacity-55">
-                    {homeRecommendations.personal
-                      ? "Berdasarkan preferensi mendengarkanmu"
-                      : "Temukan lagu berikutnya yang kamu suka"}
-                  </p>
                   <h2 className="text-[19px] font-bold tracking-tight">
                     {homeRecommendations.personal
                       ? "Pilihan untukmu"
@@ -857,7 +843,7 @@ export function HomeView() {
                     className="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-full metro-surface text-[12px] font-semibold hover:brightness-110 transition-all"
                   >
                     <Play className="w-3.5 h-3.5 fill-current text-[var(--m3-primary)]" />
-                    Play all
+                    Putar semua
                   </button>
                 )}
               </div>
@@ -870,7 +856,7 @@ export function HomeView() {
                     <p role="status" className="text-sm opacity-65">
                       {homeRecommendations.error
                         ? "Katalog belum dapat dimuat."
-                        : "Belum ada kandidat yang sesuai. Putar beberapa lagu atau ubah filter."}
+                        : "Belum ada pilihan. Coba ubah filter."}
                     </p>
                   )}
                   {homeRecommendations.error && (
@@ -879,7 +865,7 @@ export function HomeView() {
                       onClick={homeRecommendations.retry}
                       className="metro-surface rounded-full px-4 py-2 text-sm"
                     >
-                      Coba lagi rekomendasi
+                      Coba lagi
                     </button>
                   )}
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -965,6 +951,7 @@ export function HomeView() {
                     <button
                       type="button"
                       aria-label={`Putar ${track.title}`}
+                      aria-describedby={`home-reason-${track.videoId}`}
                       onClick={() => playTrack(track)}
                       className="flex gap-3 items-center min-w-0 flex-1 text-left"
                     >
@@ -980,9 +967,7 @@ export function HomeView() {
                         <span className="block truncate text-xs opacity-60">
                           {track.artist}
                         </span>
-                        <span className="block text-[11px] opacity-55 line-clamp-2">
-                          {reason}
-                        </span>
+                        <span id={`home-reason-${track.videoId}`} className="sr-only">{reason}</span>
                       </span>
                     </button>
                     <TrackContextMenu track={track} />
@@ -1014,10 +999,6 @@ export function HomeView() {
                 <h2 className="text-[22px] sm:text-[24px] font-bold tracking-tight">
                   Jelajahi genre
                 </h2>
-                <span className="text-[11.5px] font-semibold opacity-55 hidden sm:inline-flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5" />
-                  Swipe tracks
-                </span>
               </div>
 
               {/* Outlined Capsule Genre Filter Pills (Active = colored border + colored label) */}
@@ -1055,8 +1036,7 @@ export function HomeView() {
 
               {!genreLoading && !genreColumns.length && (
                 <p role="status" className="text-sm opacity-65">
-                  Belum ada hasil genre yang sesuai. Coba genre lain atau muat
-                  ulang Home.
+                  Belum ada lagu. Coba genre lain.
                 </p>
               )}
               {/* Horizontally Swipeable 3-Row Columns with Peeking Next Column */}
@@ -1134,14 +1114,14 @@ export function HomeView() {
             <section className="space-y-3 cv-auto">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[19px] font-bold tracking-tight">
-                  Speed Dial
+                  Akses cepat
                 </h2>
                 <button
                   type="button"
                   onClick={() => playTrack(speedDial[0], speedDial)}
                   className="text-[12.5px] font-semibold text-[var(--m3-primary)] hover:underline"
                 >
-                  Play all
+                  Putar semua
                 </button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">

@@ -153,9 +153,6 @@ export function ListenersView() {
           <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[var(--m3-on-surface)] sm:text-4xl">
             Top Pendengar Bulan Ini
           </h1>
-          <p className="mt-1 text-sm text-[var(--m3-on-surface-variant)]">
-            Lihat pendengar paling aktif di {formatMonthLabel(selectedMonth)} dan kunjungi profil untuk melihat playlist serta lagu mereka.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -413,11 +410,8 @@ export function ListenersView() {
           <div>
             <h2 className="flex items-center gap-2 font-display text-xl font-extrabold text-[var(--m3-on-surface)]">
               <Users className="h-5 w-5 text-[var(--m3-primary)]" />
-              Jelajahi Profil Pengguna
+              Cari pengguna
             </h2>
-            <p className="text-xs text-[var(--m3-on-surface-variant)]">
-              Kunjungi profil sesama pengguna untuk melihat playlist dan memutar lagu favorit mereka.
-            </p>
           </div>
 
           <div className="relative w-full sm:w-72">
