@@ -9,6 +9,9 @@ import {
   Check,
   CircleArrowDown,
   Globe2,
+  Image as ImageIcon,
+  Download,
+  ListEnd,
   ListMusic,
   LockKeyhole,
   MoreVertical,
@@ -29,6 +32,9 @@ import { TrackContextMenu } from "./TrackContextMenu";
 import { OfflineAvailability } from "./DownloadButton";
 import { PlaylistActionDialog } from "./PlaylistActionDialog";
 import { PlaylistEditor } from "./PlaylistEditor";
+import { PlaylistArtwork } from "./PlaylistArtwork";
+import { PlaylistPosterEditor } from "./PlaylistPosterEditor";
+import { playlistFileName, savePlaylistBlob, serializePlaylist } from "@/lib/ui/playlistPresentation";
 import {
   filterTracksByQuery,
   computeTotalDurationSec,
@@ -69,13 +75,16 @@ export function UserPlaylistView({
     likedTracks,
     history,
     addTrackToPlaylist,
+    addTrackToQueue,
+    deletePlaylist,
     setActiveTab,
   } = useMusic();
   const [sort, setSort] = useState<PlaylistSort>("custom");
   const [filter, setFilter] = useState("");
   const [panel, setPanel] = useState<
-    "details" | "add" | "menu" | "download" | "edit" | "sort" | "search" | null
+    "details" | "add" | "menu" | "download" | "edit" | "sort" | "search" | "delete" | null
   >(null);
+  const [posterOpen, setPosterOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const tracks = useMemo(
     () =>
@@ -93,7 +102,6 @@ export function UserPlaylistView({
     );
   }, [likedTracks, history, playlist.tracks]);
   const name = owner?.name || auth.profile?.name || "Kamu";
-  const cover = playlist.coverUrl || playlist.tracks[0]?.thumbnail || "";
   const active =
     !!currentTrack &&
     playlist.tracks.some((track) => track.videoId === currentTrack.videoId);
@@ -234,7 +242,7 @@ export function UserPlaylistView({
       ? "Urutkan playlist"
       : panel === "search"
       ? "Cari di playlist"
-      : "Opsi playlist";
+      : panel === "delete" ? "Hapus playlist?" : "Opsi playlist";
   return (
     <div data-testid="detail-view" className="user-playlist pb-8">
       <section
@@ -249,25 +257,11 @@ export function UserPlaylistView({
           >
             <ArrowLeft />
           </button>
-          <span className="sr-only">Playlist kamu</span>
-          <button
-            className="playlist-icon playlist-icon-scrim"
-            aria-label="Opsi playlist"
-            aria-haspopup="dialog"
-            aria-expanded={panel === "menu"}
-            onClick={() => togglePanel("menu")}
-          >
-            <MoreVertical />
-          </button>
+          <span className="sr-only">{canEdit ? 'Playlist kamu' : 'Playlist publik'}</span>
+          <button className="playlist-icon playlist-icon-scrim" aria-label="Cari di playlist" aria-haspopup="dialog" onClick={() => setPanel('search')}><Search /></button>
         </div>
-        <ArtworkImage
-          src={cover}
-          alt={`Cover ${playlist.name}`}
-          sizeHint="lg"
-          rounded="rounded-lg"
-          className="user-playlist-cover"
-        />
-        <div className="mt-6 space-y-3">
+        <div className="playlist-hero-art"><PlaylistArtwork playlist={playlist} /><div className="playlist-hero-fade" aria-hidden="true" /></div>
+        <div className="playlist-hero-meta space-y-2">
           <h1 className="text-3xl sm:text-5xl font-bold break-words leading-tight">
             {playlist.name}
           </h1>
@@ -304,71 +298,17 @@ export function UserPlaylistView({
             </p>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3 mt-5">
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-label="Aksi cepat playlist"
-          >
-            <button
-              className={cn(
-                "playlist-icon",
-                queueState.shuffle && "text-[var(--m3-primary)]"
-              )}
-              aria-label="Acak playlist"
-              aria-pressed={queueState.shuffle}
-              disabled={!playlist.tracks.length}
-              onClick={toggleShuffle}
-            >
-              <Shuffle size={21} />
-            </button>
-            <button
-              className="playlist-icon"
-              aria-label="Bagikan playlist"
-              onClick={() => void share()}
-            >
-              <Share2 size={21} />
-            </button>
-            <button
-              className="playlist-icon"
-              aria-label="Unduh playlist"
-              aria-haspopup="dialog"
-              disabled={!playlist.tracks.length || downloading}
-              onClick={() => setPanel("download")}
-            >
-              <CircleArrowDown size={21} />
-            </button>
-            <button
-              className="playlist-icon"
-              aria-label="Cari di playlist"
-              aria-haspopup="dialog"
-              onClick={() => setPanel("search")}
-            >
-              <Search size={21} />
-            </button>
-          </div>
-          <button
-            className="playlist-play"
-            aria-label={
-              active && isPlaying ? "Jeda playlist" : "Putar playlist"
-            }
-            disabled={!tracks.length}
-            onClick={() => {
-              if (active) togglePlayPause();
-              else if (tracks[0]) playTrack(tracks[0], tracks);
-            }}
-          >
-            {active && isPlaying ? (
-              <Pause className="fill-current" />
-            ) : (
-              <Play className="fill-current ml-1" />
-            )}
+        <div className="playlist-reference-actions" role="group" aria-label="Aksi cepat playlist">
+          <button className="playlist-reference-play" aria-label={active && isPlaying ? 'Jeda playlist' : 'Putar playlist'} disabled={!tracks.length} onClick={() => { if (active) togglePlayPause(); else if (tracks[0]) playTrack(tracks[0], tracks); }}>
+            {active && isPlaying ? <Pause className="fill-current" size={20} /> : <Play className="fill-current" size={20} />}<span>{active && isPlaying ? 'Jeda' : 'Putar'}</span>
           </button>
+          <button className="playlist-icon playlist-reference-icon" aria-label="Acak playlist" aria-pressed={queueState.shuffle} disabled={!playlist.tracks.length} onClick={toggleShuffle}><Shuffle size={21} /></button>
+          <button className="playlist-icon playlist-reference-icon" aria-label="Opsi playlist" aria-haspopup="dialog" aria-expanded={panel === 'menu'} onClick={() => togglePanel('menu')}><MoreVertical /></button>
         </div>
       </section>
 
       {panel && (
-        <PlaylistActionDialog title={panelTitle} onClose={() => setPanel(null)}>
+        <PlaylistActionDialog title={panelTitle} appearance="playlist-sheet" onClose={() => setPanel(null)}>
           {librarySaving && (
             <p role="status" className="text-sm">
               Menyimpan ke Supabase…
@@ -444,7 +384,9 @@ export function UserPlaylistView({
               <p className="text-sm text-[var(--glass-muted)]">
                 Atur urutan aslimu atau hapus lagu dari playlist.
               </p>
-              {!playlist.tracks.length ? (
+              {posterOpen && <PlaylistPosterEditor playlist={playlist} onClose={() => setPosterOpen(false)} />}
+
+      {!playlist.tracks.length ? (
                 <p className="text-sm">Playlist ini masih kosong.</p>
               ) : (
                 <div data-testid="playlist-edit-tracks">{renderRows(true)}</div>
@@ -466,41 +408,22 @@ export function UserPlaylistView({
             <PlaylistEditor playlist={playlist} initiallyOpen />
           )}
           {panel === "menu" && (
-            <div className="space-y-2">
-              {canEdit && (
-                <>
-                  <button
-                    className="profile-button w-full"
-                    onClick={() => setPanel("add")}
-                  >
-                    <Plus size={18} />
-                    Tambahkan lagu
-                  </button>
-                  <button
-                    className="profile-button w-full"
-                    onClick={() => setPanel("edit")}
-                  >
-                    <ListMusic size={18} />
-                    Edit lagu & urutan
-                  </button>
-                  <button
-                    className="profile-button w-full"
-                    onClick={() => setPanel("details")}
-                  >
-                    <Pencil size={18} />
-                    Edit nama & detail
-                  </button>
-                </>
-              )}
-              <button
-                className="profile-button w-full"
-                onClick={() => setPanel("sort")}
-              >
-                <ArrowUpDown size={18} />
-                Urutkan lagu
-              </button>
+            <div className="playlist-reference-menu">
+              <button aria-label="Buat poster" onClick={() => { setPanel(null); setPosterOpen(true); }}><ImageIcon /><span>Buat poster<small>Foto dengan sampai 4 lagu</small></span></button>
+              {canEdit && <>
+                <button aria-label="Edit nama & detail" onClick={() => setPanel('details')}><Pencil /><span>Ubah<small>Nama, foto, dan privasi playlist</small></span></button>
+                <button aria-label="Tambahkan lagu" onClick={() => setPanel('add')}><Plus /><span>Tambahkan lagu<small>Pilih lagu dari Library</small></span></button>
+                <button aria-label="Edit lagu & urutan" onClick={() => setPanel('edit')}><ListMusic /><span>Edit lagu &amp; urutan<small>Atur dan hapus lagu</small></span></button>
+              </>}
+              <button aria-label="Tambah ke antrean" disabled={!playlist.tracks.length} onClick={() => { playlist.tracks.forEach(addTrackToQueue); showToast(`${playlist.tracks.length} lagu ditambahkan ke antrean.`); setPanel(null); }}><ListEnd /><span>Tambah ke antrean<small>Tambahkan ke akhir antrean</small></span></button>
+              <button aria-label="Unduh playlist" disabled={!playlist.tracks.length || downloading} onClick={() => setPanel('download')}><CircleArrowDown /><span>Unduh<small>Unduh lagu untuk diputar offline</small></span></button>
+              <button aria-label="Bagikan playlist" onClick={() => { setPanel(null); void share(); }}><Share2 /><span>Bagikan<small>Bagikan tautan playlist</small></span></button>
+              <button aria-label="Ekspor playlist" onClick={async () => { try { const destination = await savePlaylistBlob(new Blob([serializePlaylist(playlist)], { type: 'application/json' }), playlistFileName(playlist.name, 'json')); showToast(destination === 'native-documents' ? 'Playlist diekspor ke Dokumen/Easvarafy.' : 'Unduhan JSON dimulai.'); setPanel(null); } catch (error) { showToast(error instanceof Error ? error.message : 'Playlist belum dapat diekspor.'); } }}><Download /><span>Ekspor playlist<small>Simpan daftar lagu sebagai JSON</small></span></button>
+              <button aria-label="Urutkan lagu" onClick={() => setPanel('sort')}><ArrowUpDown /><span>Urutkan lagu<small>Atur tampilan daftar</small></span></button>
+              {canEdit && <button aria-label="Hapus playlist" className="text-red-500" onClick={() => setPanel('delete')}><Trash2 /><span>Hapus<small>Hapus playlist ini secara permanen</small></span></button>}
             </div>
           )}
+          {canEdit && panel === 'delete' && <div className="space-y-4"><p>Hapus “{playlist.name}”? Tindakan ini tidak dapat dibatalkan.</p><div className="flex gap-2"><button className="profile-button" disabled={librarySaving} onClick={() => setPanel('menu')}>Batal</button><button className="profile-button text-red-500" disabled={librarySaving} onClick={async () => { if (await deletePlaylist(playlist.id)) { setPanel(null); setActiveTab('library'); } }}>Hapus permanen</button></div></div>}
           {panel === "download" && (
             <>
               <p className="text-sm">
@@ -566,6 +489,8 @@ export function UserPlaylistView({
           )}
         </PlaylistActionDialog>
       )}
+
+      {posterOpen && <PlaylistPosterEditor playlist={playlist} onClose={() => setPosterOpen(false)} />}
 
       {!playlist.tracks.length ? (
         <p className="py-10 text-sm text-[var(--glass-muted)]">

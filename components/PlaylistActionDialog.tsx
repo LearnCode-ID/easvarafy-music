@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { X } from '@/components/icons';
 import { useBackHandler } from "@/lib/native/backButton";
 
-/** Solid, viewport-level popup: never inserts management panels into the page. */
+/** Viewport-level modal with shared accessible bottom-sheet behaviour. */
 export function PlaylistActionDialog({
   title,
   label = title,
@@ -14,6 +14,7 @@ export function PlaylistActionDialog({
   children,
   closeLabel = "Tutup pengaturan playlist",
   appearance = "default",
+  headerActions,
 }: {
   title: string;
   label?: string;
@@ -21,8 +22,11 @@ export function PlaylistActionDialog({
   onClose: () => void;
   children: ReactNode;
   closeLabel?: string;
-  appearance?: "default" | "player-actions";
+  appearance?: "default" | "player-actions" | "playlist-sheet" | "poster-editor";
+  headerActions?: ReactNode;
 }) {
+  const isSheet = appearance === "player-actions" || appearance === "playlist-sheet";
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -87,7 +91,7 @@ export function PlaylistActionDialog({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className={`playlist-dialog-backdrop${appearance === "player-actions" ? " player-actions-backdrop" : ""}`}
+      className={`playlist-dialog-backdrop${isSheet ? " bottom-sheet-backdrop" : ""}${appearance !== "default" ? ` ${appearance}-backdrop` : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         if (event.target === event.currentTarget) onClose();
@@ -102,8 +106,37 @@ export function PlaylistActionDialog({
         aria-label={label === title ? undefined : label}
         tabIndex={-1}
         className="playlist-action-dialog"
+        data-presentation={isSheet ? "bottom-sheet" : "dialog"}
         onClick={(event) => event.stopPropagation()}
       >
+        {isSheet && <div
+          className="bottom-sheet-handle"
+          data-testid="bottom-sheet-handle"
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            dragStart.current = { x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            dialogRef.current?.classList.add('is-dragging');
+          }}
+          onPointerMove={(event) => {
+            if (!dragStart.current) return;
+            const distance = Math.max(0, event.clientY - dragStart.current.y);
+            dialogRef.current?.style.setProperty('--sheet-drag', `${distance}px`);
+          }}
+          onPointerUp={(event) => {
+            const start = dragStart.current;
+            dragStart.current = null;
+            dialogRef.current?.classList.remove('is-dragging');
+            dialogRef.current?.style.removeProperty('--sheet-drag');
+            if (start && event.clientY - start.y > 80 && event.clientY - start.y > Math.abs(event.clientX - start.x)) closeRef.current();
+          }}
+          onPointerCancel={() => {
+            dragStart.current = null;
+            dialogRef.current?.classList.remove('is-dragging');
+            dialogRef.current?.style.removeProperty('--sheet-drag');
+          }}
+        ><span /></div>}
         <header className="playlist-dialog-heading">
           <h2
             id={titleId}
@@ -112,6 +145,7 @@ export function PlaylistActionDialog({
           >
             {title}
           </h2>
+          {headerActions}
           <button
             type="button"
             className="playlist-icon shrink-0"

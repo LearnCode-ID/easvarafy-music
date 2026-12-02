@@ -340,7 +340,7 @@ export async function fetchOwnCloudLibrary(userId: string): Promise<{
           createdAt: row.created_at ? new Date(String(row.created_at)).getTime() : Date.now(),
           updatedAt: row.updated_at ? new Date(String(row.updated_at)).getTime() : Date.now(),
           tracks,
-          coverUrl: typeof row.cover_url === 'string' ? row.cover_url : tracks[0]?.thumbnail,
+          coverUrl: typeof row.cover_url === 'string' ? row.cover_url : undefined,
           isPublic: row.is_public === true,
           version: Number(row.version || 1),
         };

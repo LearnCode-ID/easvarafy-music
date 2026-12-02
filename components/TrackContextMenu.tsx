@@ -291,6 +291,7 @@ export function TrackContextMenu({
         (popup ? (
           <PlaylistActionDialog
             id={menuId}
+            appearance="playlist-sheet"
             title={track.title}
             label={`Actions for ${track.title}`}
             closeLabel="Tutup opsi lagu"

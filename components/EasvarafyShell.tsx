@@ -102,10 +102,10 @@ export function EasvarafyShell() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         <OfflineStatusBanner />
-        <MobileTopBar />
+        {!playlistRoute && <MobileTopBar />}
 
         <main
-          className={`flex-1 px-4 sm:px-8 pt-5 lg:pt-14 max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
+          className={`flex-1 px-4 sm:px-8 ${playlistRoute ? 'pt-[env(safe-area-inset-top)] lg:pt-14' : 'pt-5 lg:pt-14'} max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
             currentTrack ? "lg:pb-32" : "lg:pb-14"
           }`}
         >
