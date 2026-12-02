@@ -1,6 +1,8 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { PageSkeleton } from "./PageSkeleton";
+import { ProfilePlaylists } from "./ProfilePlaylists";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -153,10 +155,7 @@ function ProfileViewContent({ userId }: { userId: string }) {
   };
   if (loading)
     return (
-      <div className="m3-card p-10 flex justify-center" role="status">
-        <Loader2 className="animate-spin motion-reduce:animate-none" />
-        <span className="sr-only">Memuat profil</span>
-      </div>
+      <PageSkeleton variant="profile" />
     );
   if (error)
     return (
@@ -197,7 +196,9 @@ function ProfileViewContent({ userId }: { userId: string }) {
         ...p,
         tracks: p.tracks,
         cover_url: p.coverUrl,
-        is_public: p.isPublic,
+        is_public: p.isPublic ?? false,
+        description: p.description ?? "",
+        updated_at: new Date(p.updatedAt).toISOString(),
       }))
     : playlists;
   return (
@@ -356,77 +357,7 @@ function ProfileViewContent({ userId }: { userId: string }) {
         <h2 className="font-display text-lg font-bold">
           {own ? "Playlist kamu" : "Playlist publik"}
         </h2>
-        {!visiblePlaylists.length ? (
-          <div className="m3-card p-8 text-center space-y-3">
-            <p className="text-sm text-[var(--m3-on-surface-variant)]">
-              {own
-                ? "Belum ada playlist. Mulai koleksi musikmu sendiri."
-                : "Belum ada playlist publik."}
-            </p>
-            {own && (
-              <button
-                className="profile-button mx-auto"
-                onClick={() => setActiveTab("library")}
-              >
-                Buat playlist
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="grid sm:grid-cols-2 gap-3">
-            {visiblePlaylists.map((p) => (
-              <article key={p.id} className="m3-card p-4 space-y-3">
-                <div className="flex gap-3 items-center">
-                  {(p.cover_url || p.tracks[0]?.thumbnail) && (
-                    <ArtworkImage
-                      src={p.cover_url || p.tracks[0].thumbnail}
-                      alt=""
-                      className="h-14 w-14 rounded-xl object-cover"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <h3 className="font-bold truncate">{p.name}</h3>
-                    <p className="text-xs text-[var(--m3-on-surface-variant)]">
-                      {p.tracks.length} lagu ·{" "}
-                      {p.is_public ? "Publik" : "Privat"}
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm line-clamp-2">{p.description}</p>
-                <div className="flex gap-2">
-                  {p.tracks.length > 0 && (
-                    <button
-                      className="profile-button"
-                      onClick={() => playTrack(p.tracks[0], p.tracks)}
-                    >
-                      Putar
-                    </button>
-                  )}
-                  <button className="profile-button" onClick={() => openDetail({ kind: "user-playlist", id: p.id })}>Buka playlist</button>
-                </div>
-                {p.tracks.length > 0 && (
-                  <details>
-                    <summary className="text-xs cursor-pointer">
-                      Daftar lagu
-                    </summary>
-                    <ol className="mt-2 space-y-1">
-                      {p.tracks.map((track, index) => (
-                        <li key={`${track.videoId}-${index}`}>
-                          <button
-                            className="text-sm w-full text-left truncate p-2 rounded-lg hover:bg-[var(--m3-surface-high)]"
-                            onClick={() => playTrack(track, p.tracks)}
-                          >
-                            {index + 1}. {track.title} · {track.artist}
-                          </button>
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
+        <ProfilePlaylists playlists={visiblePlaylists} own={own} />
       </section>
       {own && (
         <section className="space-y-3">

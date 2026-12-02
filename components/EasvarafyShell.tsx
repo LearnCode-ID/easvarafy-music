@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Profiler } from "react";
+import { PageSkeleton } from "./PageSkeleton";
 import dynamic from "next/dynamic";
 import { useLiteEffects, usePageVisible } from "@/lib/ui/useLiteEffects";
 import { MotionConfig } from "motion/react";
@@ -23,7 +24,7 @@ import { PlaylistPickerModal } from "@/components/PlaylistPickerModal";
 import { Sidebar } from "@/components/Sidebar";
 
 function ScreenLoading() {
-  return <p role="status" className="m3-card p-5 text-sm">Memuat tampilan…</p>;
+  return <PageSkeleton />;
 }
 
 const PlaylistLanding = dynamic(() => import("@/components/PlaylistLanding").then(module => module.PlaylistLanding), { loading: ScreenLoading });

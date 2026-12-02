@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "./PageSkeleton";
+
 import { TopPicksCollageSection } from "./HomeEditorialSections";
 import { PersonalizationSettings } from "./PersonalizationSettings";
 import React, {
@@ -623,6 +625,8 @@ export function HomeView() {
     personalization.state,
     settings.hideVideoSongs
   );
+  if (loading && !homeData && homeRecommendations.loading && !homeTracks.length) return <PageSkeleton />;
+
   return (
     <div className="glass-home space-y-8 pb-8">
       {/* Top Greeting Header & Mood Chips */}

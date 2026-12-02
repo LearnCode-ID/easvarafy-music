@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DetailViewSkeleton } from "./Skeletons";
 import { useAuth } from "./auth/AuthProvider";
 import { useMusic } from "./MusicProvider";
 import { UserPlaylistView } from "./UserPlaylistView";
@@ -69,9 +70,7 @@ function PlaylistLandingContent({ id }: { id: string }) {
   if (auth.ready && own) return <UserPlaylistView playlist={own} />;
   if (!auth.ready || libraryLoading || loading)
     return (
-      <p role="status" className="m3-card p-6">
-        Memuat playlist…
-      </p>
+      <DetailViewSkeleton />
     );
   if (result)
     return (

@@ -1,4 +1,6 @@
 "use client";
+
+import { PageSkeleton } from "./PageSkeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./auth/AuthProvider";
@@ -111,7 +113,7 @@ function BlendLandingContent({
             </button>
           </div>
         ) : !ready ? (
-          <p role="status">Memuat sesi…</p>
+          <PageSkeleton variant="list" />
         ) : !userId ? (
           <button
             className="profile-button"
