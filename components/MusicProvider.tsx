@@ -1826,6 +1826,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         pathname.startsWith("/playlist") ||
         pathname.startsWith("/top-listening") ||
         pathname.startsWith("/wrapped") ||
+        pathname.startsWith("/party") ||
+        pathname.startsWith("/collaborate") ||
         (tabForPath(pathname) !== null && pathname !== "/")
       ) {
         setActiveTabState("home");

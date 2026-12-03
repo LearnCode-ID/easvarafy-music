@@ -1,5 +1,6 @@
 "use client";
 
+import { PartyEntry } from "./PartyEntry";
 import { WrappedEntry } from "./WrappedWelcome";
 import { PageSkeleton } from "./PageSkeleton";
 
@@ -629,6 +630,7 @@ export function HomeView() {
   return (
     <div className="glass-home space-y-8 pb-8">
       <WrappedEntry />
+      <PartyEntry />
       {/* Top Greeting Header & Mood Chips */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">

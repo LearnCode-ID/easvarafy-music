@@ -296,3 +296,20 @@
 .poster-colors button[aria-pressed="true"] { outline: 2px solid var(--m3-primary); outline-offset: 3px; }
 .poster-mini-player { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 8px; max-width: 600px; margin-inline: auto; border: 1px solid var(--glass-hairline); border-radius: 20px; background: var(--m3-surface); }
 @media (min-width: 640px) { .user-playlist-hero { margin: 0 0 20px; padding-inline: 0; } .playlist-hero-art { margin-inline: 0; border-radius: 24px; } .playlist-hero-meta { padding-inline: 20px; } .playlist-reference-actions { margin-inline: 20px; } .playlist-hero-art .playlist-artwork-mosaic { aspect-ratio: 16 / 8; } }
+
+/* Social features reuse theme tokens and keep destructive actions explicit. */
+.feature-new { display:inline-flex; align-items:center; vertical-align:middle; background:var(--m3-primary); color:var(--m3-on-primary); border-radius:999px; padding:4px 8px; margin-left:7px; font-size:9px; line-height:1; font-weight:900; letter-spacing:.07em; }
+.social-card { background:var(--m3-surface); color:var(--m3-on-surface); border:1px solid var(--glass-hairline); border-radius:22px; padding:18px; }
+.social-track-list { max-height:360px; overflow-y:auto; overscroll-behavior:contain; }
+.social-track-list > :is(button,label,div) { display:flex; align-items:center; gap:12px; padding:12px 8px; min-height:50px; width:100%; border-bottom:1px solid var(--glass-hairline); text-align:left; }
+.social-track-list > :is(button,label,div) > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.social-track-list small { display:block; font-size:11px; color:var(--m3-on-surface-variant); margin-top:4px; }
+.social-track-list [aria-current=true] { color:var(--m3-primary); background:var(--m3-primary-container); }
+.social-track-list input[type=checkbox] { width:20px; height:20px; accent-color:var(--m3-primary); }
+.social-member { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; }
+.social-link { display:block; padding:14px; border-radius:14px; border:1px solid var(--glass-hairline); font-weight:700; }
+.social-archive-page { overflow-y:auto; padding:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left)); }
+.social-archive-page > * { max-width:720px; margin:0 auto 20px; }
+.social-archive-page .profile-button { background:#b5a0ff; color:#171021; }
+.social-archive-list > div { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 0; border-bottom:1px solid #ffffff22; }
+@media(max-width:400px) { .social-archive-list > div { flex-wrap:wrap; } }

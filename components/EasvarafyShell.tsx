@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Profiler } from "react";
+import { WrappedArchiveRecorder } from "./WrappedArchives";
 import { WrappedWelcome } from "./WrappedWelcome";
 import { PageSkeleton } from "./PageSkeleton";
 import dynamic from "next/dynamic";
@@ -38,6 +39,8 @@ const ListenersView = dynamic(() => import("@/components/ListenersView").then(mo
 // it, the first track suspends the whole shell up to the route loading screen.
 const NowPlayingSheet = dynamic(() => import("@/components/NowPlayingSheet").then(module => module.NowPlayingSheet), { loading: () => null });
 const SearchView = dynamic(() => import("@/components/SearchView").then(module => module.SearchView), { loading: ScreenLoading });
+const ListeningParty = dynamic(() => import("./ListeningParty").then(m=>m.ListeningParty), { loading: ScreenLoading });
+const CollaborationView = dynamic(() => import("./PlaylistCollaboration").then(m=>m.CollaborationView), { loading: ScreenLoading });
 const WrappedView = dynamic(() => import("./WrappedView").then(module => module.WrappedView), { loading: ScreenLoading });
 const SettingsView = dynamic(() => import("@/components/SettingsView").then(module => module.SettingsView), { loading: ScreenLoading });
 
@@ -100,6 +103,7 @@ export function EasvarafyShell() {
       {!wrappedRoute && <DynamicIslandPopup />}
       <NotificationTabRouter />
       <BlendReturnBridge />
+      <WrappedArchiveRecorder key={`archive:${auth.userId || "guest"}`} />
 
       {!wrappedRoute && <Sidebar />}
       {!wrappedRoute && <WrappedWelcome key={auth.userId || "guest"} />}
@@ -134,6 +138,10 @@ export function EasvarafyShell() {
           <BrowseContent><div className={wrappedRoute ? "wrapped-route-content" : "glass-content"} key={`${activeTab}:${detailTarget?.id || ""}:${pathname}`}>
           {wrappedRoute ? (
             <WrappedView />
+          ) : pathname.replace(/\/$/, '') === '/party' ? (
+            <ListeningParty />
+          ) : pathname.replace(/\/$/, '') === '/collaborate' ? (
+            <CollaborationView />
           ) : detailTarget ? (
             <DetailView />
           ) : playlistRoute ? (

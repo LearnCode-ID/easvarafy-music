@@ -1,5 +1,8 @@
 'use client';
 
+import { useAuth } from './auth/AuthProvider';
+import { CollaborativePlaylists } from './PlaylistCollaboration';
+import { PartyEntry } from './PartyEntry';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDownToLine,
@@ -66,6 +69,7 @@ const SORT_OPTIONS: Array<{ id: LibraryTrackSortMode; label: string }> = [
 ];
 
 export function LibraryView() {
+  const auth=useAuth();
   const {
     likedTracks,
     libraryLoading,
@@ -202,6 +206,8 @@ export function LibraryView() {
 
   return (
     <div data-testid="library-view" className="space-y-6 pb-36">
+      <PartyEntry />
+      <CollaborativePlaylists key={auth.userId || "guest"} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>

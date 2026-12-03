@@ -33,6 +33,8 @@ import { OfflineAvailability } from "./DownloadButton";
 import { PlaylistActionDialog } from "./PlaylistActionDialog";
 import { PlaylistEditor } from "./PlaylistEditor";
 import { PlaylistArtwork } from "./PlaylistArtwork";
+import { PlaylistCleanup } from "./PlaylistCleanup";
+import { PlaylistCollaboration } from "./PlaylistCollaboration";
 import { PlaylistPosterEditor } from "./PlaylistPosterEditor";
 import { playlistFileName, savePlaylistBlob, serializePlaylist } from "@/lib/ui/playlistPresentation";
 import {
@@ -84,6 +86,7 @@ export function UserPlaylistView({
   const [panel, setPanel] = useState<
     "details" | "add" | "menu" | "download" | "edit" | "sort" | "search" | "delete" | null
   >(null);
+  const [extra, setExtra] = useState<"cleanup" | "collab" | null>(null);
   const [posterOpen, setPosterOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const tracks = useMemo(
@@ -156,12 +159,12 @@ export function UserPlaylistView({
     }
   };
   const renderRows = (isEditing: boolean) =>
-    (isEditing ? playlist.tracks : tracks).map((track) => {
+    (isEditing ? playlist.tracks : tracks).map((track, rowIndex) => {
       const selected = currentTrack?.videoId === track.videoId;
       const index = playlist.tracks.indexOf(track);
       return (
         <div
-          key={track.videoId}
+          key={`${track.videoId}:${rowIndex}`}
           className="playlist-track-row"
           data-track-id={track.videoId}
         >
@@ -411,6 +414,8 @@ export function UserPlaylistView({
             <div className="playlist-reference-menu">
               <button aria-label="Buat poster" onClick={() => { setPanel(null); setPosterOpen(true); }}><ImageIcon /><span>Buat poster<small>Foto dengan sampai 4 lagu</small></span></button>
               {canEdit && <>
+                <button aria-label="Kolaborasi playlist" onClick={()=>{setPanel(null);setExtra('collab');}}><Plus/><span>Kolaborasi<small>Undang teman untuk menambah lagu</small></span></button>
+                <button aria-label="Rapikan playlist" onClick={()=>{setPanel(null);setExtra('cleanup');}}><Check/><span>Rapikan playlist<small>Pratinjau duplikat dan lagu tidak tersedia</small></span></button>
                 <button aria-label="Edit nama & detail" onClick={() => setPanel('details')}><Pencil /><span>Ubah<small>Nama, foto, dan privasi playlist</small></span></button>
                 <button aria-label="Tambahkan lagu" onClick={() => setPanel('add')}><Plus /><span>Tambahkan lagu<small>Pilih lagu dari Library</small></span></button>
                 <button aria-label="Edit lagu & urutan" onClick={() => setPanel('edit')}><ListMusic /><span>Edit lagu &amp; urutan<small>Atur dan hapus lagu</small></span></button>
@@ -490,6 +495,8 @@ export function UserPlaylistView({
         </PlaylistActionDialog>
       )}
 
+      {canEdit&&extra==='cleanup'&&<PlaylistCleanup key={`cleanup:${auth.userId}`} playlist={playlist} onClose={()=>setExtra(null)}/>}
+      {canEdit&&extra==='collab'&&<PlaylistCollaboration key={`collab:${auth.userId}`} playlist={playlist} onClose={()=>setExtra(null)}/>}
       {posterOpen && <PlaylistPosterEditor playlist={playlist} onClose={() => setPosterOpen(false)} />}
 
       {!playlist.tracks.length ? (

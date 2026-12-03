@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { WrappedArchives } from './WrappedArchives';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowDown, ArrowUp, Pause, Play, Share2, Download, Volume2, VolumeX } from '@/components/icons';
 import { useMusic } from './MusicProvider';
@@ -28,7 +29,7 @@ function StoryContent({ story, data, play }: { story: WrappedStory; data: Wrappe
   if (story.id==='summary') return <><div className="wrapped-summary-collage">{data.songs.slice(0,3).map(s=><TrackArtwork key={s.track.videoId} track={s.track} />)}</div><h2>{story.title}</h2><div className="wrapped-summary-stats"><div><small>Artis Teratas</small><strong>{artist?.name}</strong></div><div><small>Lagu Teratas</small><strong>{top?.track.title}</strong></div><div><small>Menit tercatat</small><strong>{number(data.minutes)}</strong></div><div><small>Lagu berbeda</small><strong>{number(data.uniqueTracks)}</strong></div></div></>;
   return <>{story.id==='minutes' ? <><p className="wrapped-overline">Waktu yang punya soundtrack.</p><h2 className="wrapped-huge-number">{number(data.minutes)}</h2><h3>menit mendengarkan</h3><p className="wrapped-stat-note">Dari sesi yang tercatat bulan ini.</p></> : <><h2>{story.title}</h2><p>{story.body}</p>{story.id==='persona'&&<span className="wrapped-persona-detail">{data.activeDays} hari aktif tercatat · jam favorit {String(data.peakHour).padStart(2,'0')}.00 WIB</span>}</>}</>;
 }
-function WrappedExperience({ data, name, startStory }: { data: WrappedData; name: string; startStory: boolean }) {
+function WrappedExperience({ data, name, startStory, archived=false }: { data: WrappedData; name: string; startStory: boolean; archived?:boolean }) {
   const router = useRouter();
   const { currentTrack, isPlaying, togglePlayPause, playTrack, volume, setVolume, showToast } = useMusic();
   const [started, setStarted] = useState(startStory);
@@ -41,13 +42,13 @@ function WrappedExperience({ data, name, startStory }: { data: WrappedData; name
   const previousVolume = useRef(85);
   const stories = useMemo(()=>wrappedStories(data,name),[data,name]);
   const story = stories[index];
-  const exit = () => router.push('/');
+  const exit = () => router.push(archived?'/wrapped?archive=1':'/');
   useBackHandler(true,exit);
   useEffect(()=>{
-    const key=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!document.querySelector('[aria-modal="true"]'))router.push('/');};
+    const key=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!document.querySelector('[aria-modal="true"]'))router.push(archived?'/wrapped?archive=1':'/');};
     window.addEventListener('keydown',key);
     return()=>window.removeEventListener('keydown',key);
-  },[router]);
+  },[router,archived]);
   useEffect(()=>{
     const overflow=document.body.style.overflow;document.body.style.overflow='hidden';
     return ()=>{document.body.style.overflow=overflow;};
@@ -102,10 +103,10 @@ function WrappedExperience({ data, name, startStory }: { data: WrappedData; name
   };
   const play=(track:Track)=>{playTrack(track,data.songs.map(s=>s.track));showToast(`Memutar ${track.title}`);};
   const mute=()=>{if(volume>0){previousVolume.current=volume;setVolume(0);}else setVolume(previousVolume.current||85);};
-  if(!started) return <div className="wrapped-experience"><nav className="wrapped-period-picker" aria-label="Periode Wrapped"><button aria-pressed={data.month.key!==wrappedMonth().key} onClick={()=>router.push('/wrapped')}>Bulan lalu</button><button aria-pressed={data.month.key===wrappedMonth().key} onClick={()=>router.push('/wrapped?period=current')}>Bulan ini</button></nav><WrappedIntro month={data.month.label} artwork={data.songs[0]?.track.thumbnail} onStart={()=>setStarted(true)} onClose={exit} /></div>;
+  if(!started) return <div className="wrapped-experience"><nav className="wrapped-period-picker" aria-label="Periode Wrapped"><button onClick={()=>router.push('/wrapped?archive=1')}>Arsip</button>{archived?<span>Snapshot tersimpan · {data.month.label}</span>:<><button aria-pressed={data.month.key!==wrappedMonth().key} onClick={()=>router.push('/wrapped')}>Bulan lalu</button><button aria-pressed={data.month.key===wrappedMonth().key} onClick={()=>router.push('/wrapped?period=current')}>Bulan ini</button></>}</nav><WrappedIntro month={data.month.label} artwork={data.songs[0]?.track.thumbnail} onStart={()=>setStarted(true)} onClose={exit} /></div>;
   if(!data.plays)return <div className="wrapped-experience wrapped-empty"><WrappedRibbons /><p className="wrapped-eyebrow">EASVARAFY WRAPPED · {data.month.label}</p><h1>Ceritamu belum<br />tercatat di sini.</h1><p>Belum ada sesi dengar yang tercatat untuk bulan ini. Putar musik dan aktifkan personalisasi agar sorotan berikutnya bisa terbentuk.</p><button className="wrapped-pill" onClick={exit}>Jelajahi musik</button>{data.month.key!==wrappedMonth().key&&<button className="wrapped-text-button" onClick={()=>router.push('/wrapped?period=current')}>Lihat bulan ini</button>}<p className="wrapped-disclosure">Wrapped memakai aktivitas personalisasi yang masih tersimpan, bukan jumlah putaran sepanjang waktu.</p></div>;
   return <div className="wrapped-experience" data-testid="wrapped-experience" style={{'--wrapped-accent':story.accent} as React.CSSProperties}>
-    <header className="wrapped-header"><button onClick={exit} aria-label="Tutup Wrapped"><ArrowLeft /></button><span className="wrapped-brand">easvarafy<span>WRAPPED / {data.month.key}</span></span><button onClick={mute} aria-label={volume>0?'Bisukan musik':'Aktifkan suara'}>{volume>0?<Volume2 />:<VolumeX />}</button></header>
+    <header className="wrapped-header"><button onClick={exit} aria-label="Tutup Wrapped"><ArrowLeft /></button><span className="wrapped-brand">easvarafy<span>{archived?'ARSIP':'WRAPPED'} / {data.month.key}</span></span><button onClick={mute} aria-label={volume>0?'Bisukan musik':'Aktifkan suara'}>{volume>0?<Volume2 />:<VolumeX />}</button></header>
     <div className="wrapped-progress" aria-label={`Story ${index+1} dari ${stories.length}`}>{stories.map((s,i)=><span key={s.id} data-active={i<=index} />)}</div>
     {currentTrack&&<button className="wrapped-playing" onClick={togglePlayPause} aria-label={isPlaying?'Jeda musik Wrapped':'Lanjutkan musik Wrapped'}>{isPlaying?<Pause size={12}/>:<Play size={12}/>}<span>{currentTrack.title} · {currentTrack.artist}</span></button>}
     <div className="wrapped-scroll" ref={container} tabIndex={0} aria-label="Cerita Wrapped, gulir ke bawah" onKeyDown={event=>{
@@ -135,13 +136,14 @@ export function WrappedView() {
   const previous=query.get('period')!=='current';
   const month=useMemo(()=>wrappedMonth(new Date(),previous),[previous]);
   const data=useMemo(()=>buildWrapped(personalization.state.events,month),[personalization.state.events,month]);
+  if(query.get('archive')==='1')return <WrappedArchives key={`${auth.userId}:${query.get("month")}`} render={saved=><WrappedLoaded archived key={saved.month.key} data={saved} name={auth.profile?.name?.trim()||"teman musik"} startStory={false}/>}/>;
   if(!auth.ready||!personalization.ready)return <PageSkeleton fullScreen/>;
   if(personalization.error&&auth.userId)return <div className="wrapped-experience wrapped-empty"><WrappedRibbons/><h1>Wrapped belum bisa dimuat.</h1><p>Sinkronisasi aktivitas belum berhasil. Periksa koneksi dan coba lagi; data yang belum termuat tidak dianggap nol.</p><button className="wrapped-pill" onClick={()=>void personalization.store.load()}>Coba lagi</button><button className="wrapped-text-button" onClick={()=>router.push('/')}>Kembali</button></div>;
   if(!auth.userId)return <div className="wrapped-experience wrapped-empty"><WrappedRibbons/><h1>Cerita musikmu, khusus untukmu.</h1><p>Masuk untuk membuka Wrapped pribadi.</p><button className="wrapped-pill" onClick={()=>auth.openLoginPrompt('Masuk untuk membuka Wrapped kamu.')}>Masuk</button><button onClick={()=>router.push('/')} className="wrapped-text-button">Kembali</button></div>;
   return <WrappedLoaded key={`${auth.userId}:${month.key}`} data={data} name={auth.profile?.name?.trim()||'teman musik'} startStory={query.get('story')==='1'}/>;
 }
 /** Freeze one bounded snapshot while viewing; no per-second state or reshuffle. */
-function WrappedLoaded(props:{data:WrappedData;name:string;startStory:boolean}) {
+function WrappedLoaded(props:{data:WrappedData;name:string;startStory:boolean;archived?:boolean}) {
   const [snapshot]=useState(props.data);
-  return <WrappedExperience data={snapshot} name={props.name} startStory={props.startStory}/>;
+  return <WrappedExperience archived={props.archived} data={snapshot} name={props.name} startStory={props.startStory}/>;
 }

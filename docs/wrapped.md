@@ -14,7 +14,7 @@
 - The first invitation says “Sambut Wrapped pertamamu.” Subsequent months use “bulananmu.” A Home card keeps the feature discoverable at any time.
 
 ## Data honesty and privacy
-- Reads the existing account-scoped, consent-controlled personalization state. No new table, migration, telemetry loop, upload, or server credential.
+- The live Wrapped view reads existing account-scoped, consent-controlled personalization state; it adds no new listening telemetry or server credential. The optional persistent archive now has a separate private migration and snapshot RPC; see [social-music.md](social-music.md).
 - Only `listen`/`complete` signals contribute. IDs group session checkpoints (`:listen`, `:long`, `:complete`); the 90-second long checkpoint extends the initial listen while completion is cumulative. Replays, selections, likes and imports do not inflate play counts.
 - At month boundaries the earlier cumulative checkpoints are subtracted. Time is attributed to the month in which a checkpoint was recorded; this is not second-perfect billing.
 - Minutes represent **verified checkpoint time**, not duration × lifetime play count. Legacy aggregated history is intentionally NOT assigned to the month of `lastPlayedAt`.
