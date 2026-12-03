@@ -6,7 +6,7 @@ export function nativeAppLinkPath(raw: string): string | null {
     const url = new URL(raw);
     if (url.protocol !== 'https:' || url.hostname !== config.host || url.port || url.username || url.password) return null;
     if (url.pathname === '/') return '/';
-    if (/^\/(search|library|explore)\/?$/.test(url.pathname)) return `/${url.pathname.split('/')[1]}/`;
+    if (/^\/(search|library|explore|wrapped)\/?$/.test(url.pathname)) return `/${url.pathname.split('/')[1]}/`;
     if (/^\/blend\/?$/.test(url.pathname)) {
       const code = url.searchParams.get('code');
       const id = url.searchParams.get('id');

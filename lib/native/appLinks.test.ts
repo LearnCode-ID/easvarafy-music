@@ -99,3 +99,9 @@ test('homepage/explore and valid Blend links open in native without claiming aut
     assert.equal(nativeAppLinkPath(origin + path), null);
   }
 });
+
+// Wrapped uses a real route inside the persistent shell.
+test('Wrapped app link stays on the canonical origin', () => {
+  assert.equal(nativeAppLinkPath('https://easvarafy-music.vercel.app/wrapped'), '/wrapped/');
+  assert.equal(nativeAppLinkPath('https://other.example/wrapped'), null);
+});

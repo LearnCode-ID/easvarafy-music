@@ -1,5 +1,6 @@
 "use client";
 
+import { WrappedEntry } from "./WrappedWelcome";
 import { PageSkeleton } from "./PageSkeleton";
 
 import { TopPicksCollageSection } from "./HomeEditorialSections";
@@ -627,6 +628,7 @@ export function HomeView() {
 
   return (
     <div className="glass-home space-y-8 pb-8">
+      <WrappedEntry />
       {/* Top Greeting Header & Mood Chips */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">

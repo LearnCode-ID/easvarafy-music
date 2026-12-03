@@ -72,6 +72,9 @@ try {
               user,
             })
           );
+        const monthParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+        const monthKey = `${monthParts.find(p=>p.type==='year').value}-${monthParts.find(p=>p.type==='month').value}`;
+        localStorage.setItem(`easvarafy:wrapped:welcome:v1:${user.id}:${monthKey}`, 'seen');
         localStorage.setItem(
           "sonora_settings_v1",
           JSON.stringify({ theme, pureBlack: false, dynamicColor: true })
