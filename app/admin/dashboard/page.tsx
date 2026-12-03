@@ -10,7 +10,7 @@ import {
   TrendingUp,
   UserPlus,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Badge, EmptyState, StatCard } from '@/components/admin/AdminUI';
 import { VerifiedBadge } from '@/components/auth/VerifiedBadge';
 import { getUserStats, listUsers, type UserStats } from '@/lib/admin/users';
@@ -40,7 +40,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    queueMicrotask(() => { void load(); });
   }, [load]);
 
   return (

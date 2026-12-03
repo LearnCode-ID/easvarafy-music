@@ -11,7 +11,7 @@ import {
   Sparkles,
   Volume2,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import {
   clampEqBand,
