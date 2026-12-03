@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, ListMusic, Plus, X } from 'lucide-react';
+import { Check, ListMusic, Plus, X } from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { useBackHandler } from '@/lib/native/backButton';
 
@@ -19,10 +19,10 @@ export function PlaylistPickerModal() {
 
   if (!playlistPickerTrack) return null;
 
-  const handleCreateAndAdd = (e: React.FormEvent) => {
+  const handleCreateAndAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    const created = createPlaylist(newName.trim(), '', [playlistPickerTrack]);
+    const created = await createPlaylist(newName.trim(), '', [playlistPickerTrack]);
     setNewName('');
     if (created) {
       openPlaylistPicker(null);

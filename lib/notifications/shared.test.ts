@@ -23,8 +23,9 @@ const base: ComposerInput = {
 
 test('resolveNotificationTarget maps app paths to tabs', () => {
   assert.deepEqual(resolveNotificationTarget('/'), { kind: 'tab', tab: 'home' });
-  assert.deepEqual(resolveNotificationTarget('/explore'), { kind: 'tab', tab: 'search' });
+  assert.deepEqual(resolveNotificationTarget('/explore'), { kind: 'tab', tab: 'charts' });
   assert.deepEqual(resolveNotificationTarget('/?tab=charts'), { kind: 'tab', tab: 'charts' });
+  assert.deepEqual(resolveNotificationTarget('/search'), { kind: 'tab', tab: 'search' });
   assert.deepEqual(resolveNotificationTarget('/library/'), { kind: 'tab', tab: 'library' });
   assert.deepEqual(resolveNotificationTarget('/login?x=1'), { kind: 'path', path: '/login?x=1' });
   assert.deepEqual(resolveNotificationTarget('https://example.com/a'), { kind: 'external', url: 'https://example.com/a' });

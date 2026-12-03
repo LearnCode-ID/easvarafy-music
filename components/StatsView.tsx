@@ -10,7 +10,7 @@ import {
   Sparkles,
   Trophy,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
 import { useMusic } from './MusicProvider';
 import { TrackContextMenu } from './TrackContextMenu';

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 
 /** Convenience alias so /admin doesn't 404 (client redirect keeps static export happy). */
 export default function AdminIndexPage() {

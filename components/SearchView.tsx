@@ -20,7 +20,7 @@ import {
   Trash2,
   User,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useMusic } from './MusicProvider';
 import { ArtworkImage } from './ArtworkImage';
 import { TrackContextMenu } from './TrackContextMenu';
@@ -405,7 +405,7 @@ export function SearchView() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <button
             type="button"
-            onClick={() => playTrack(topTrack, queueContext)}
+            onClick={() => playTrack(topTrack)}
             className="flex items-center gap-4 min-w-0 flex-1 text-left group"
           >
             <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-2xl overflow-hidden shadow-lg">
@@ -438,7 +438,7 @@ export function SearchView() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => playTrack(topTrack, queueContext)}
+              onClick={() => playTrack(topTrack)}
               className="h-11 px-5 rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] text-xs font-semibold inline-flex items-center gap-1.5 shadow-md hover:brightness-110 transition-all whitespace-nowrap shrink-0"
             >
               <Play className="w-4 h-4 fill-current" />
@@ -703,10 +703,10 @@ export function SearchView() {
               <div className="rounded-[28px] metro-surface p-8 text-center space-y-2">
                 <FolderSearch className="w-8 h-8 mx-auto text-[var(--m3-primary)] opacity-80" />
                 <p className="text-base font-bold text-slate-950 dark:text-white">
-                  Instant Local Library Search
+                  Cari di Library
                 </p>
                 <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                  Type a song, artist, album, playlist name, or tag (like &ldquo;Weeknd&rdquo;, &ldquo;Night&rdquo;, or &ldquo;Focus&rdquo;) to filter your offline vault instantly.
+                  Cari lagu, artis, album, playlist, atau tag.
                 </p>
               </div>
               {searchHistory.length > 0 && (
@@ -823,7 +823,7 @@ export function SearchView() {
                         >
                           <button
                             type="button"
-                            onClick={() => playTrack(track, sortedLocalTracks)}
+                            onClick={() => playTrack(track)}
                             className="flex items-center gap-3 min-w-0 flex-1 text-left"
                           >
                             <ArtworkImage
@@ -1174,7 +1174,7 @@ export function SearchView() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => playTrack(track, sortedOnlineTracks)}
+                        onClick={() => playTrack(track)}
                         className="flex items-center gap-3 flex-1 min-w-0 text-left"
                       >
                         <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0">

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { LogIn, UserPlus, X } from 'lucide-react';
+import { LogIn, UserPlus, X } from '@/components/icons';
 import { useBackHandler } from '@/lib/native/backButton';
 
 interface Props {
