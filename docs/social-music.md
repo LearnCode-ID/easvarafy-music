@@ -119,3 +119,56 @@ The existing optimistic owner save commits first; failed saves leave local data 
 Browser fixtures prove UI behavior only; database tests prove SQL in an isolated
 schema. Neither substitutes for a production migration or real-device synchronization
 verification. Never dispatch the manual APK workflow for this task.
+
+## Home / Profile hub and Dengar Bersama redesign
+
+- `/` now starts with the user's avatar, working Wrapped/music filters, compact
+  two-column music shortcuts, monthly Wrapped story cards, frequent tracks and a
+  recently played shelf. These read existing playlists/likes/history; no fabricated
+  plays, external account integrations or duplicate Party backend were introduced.
+  Existing tall editorial covers and Top Pendengar Bulan Ini remain below them.
+- Bottom navigation has Home, Search, Library, Profil. `/explore` remains accessible
+  as a route. `/profile` is the personal hub, while `/profile/<UUID>` and the bundled
+  `/profile?id=<UUID>` retain the existing profile, privacy editor and playlists.
+- Hub shortcuts use Library `?tab=history|stats|liked|blend`. Only the root route
+  consumes the legacy notification `?tab=` parameter; page-local filters survive.
+- Dengar Bersama uses the existing `social_music` rooms, membership, queue and host
+  controls. Create/join, room actions, members, invite and leave/end use the existing
+  modal bottom-sheet component. Sharing continues to use exactly `{ url }`.
+
+### QR and human codes
+
+`qrcode` generates invitation QR images locally. `jsqr` reads camera frames or a
+selected PNG/JPEG/WebP (10 MB max) locally. Neither sends a capability/image to an
+external QR service. Camera access is gesture-only, video-only, and tracks stop on
+close, unmount, page hidden, successful recognition, or late permission resolution
+following close. Foreign origins/paths and malformed capabilities are rejected.
+Recognition fills an invitation candidate: joining still requires confirmation and
+a server-authorized RPC; playback needs a separate gesture. HTTPS and camera
+permission are required. File scanning/manual entry remain available on denial.
+
+Optional migration `20261204010000_party_qr_codes.sql` adds authenticated-only
+`party_invitation(issue|join)`. Human codes contain 16 hex characters, displayed in
+four groups. Only hashes are stored, valid at most two hours and bound to the
+original room invite hash, so invite rotation/kick invalidates previous codes.
+Both issue and join are limited to ten requests/account/minute, including invalid
+code guesses (returned errors, not rollback-causing exceptions). Membership caps,
+active-account and host checks remain server-side. Tables have RLS and no direct
+anon/authenticated grants. Existing long-capability QR/link remains the fallback
+when this optional endpoint is unavailable.
+
+**Rollout status:** the QR code migration has been applied to the existing production
+Supabase project after isolated PGlite validation; web rollout follows through the
+GitHub/Vercel production pipeline. No APK build was run. The source-only Android
+configuration prepares optional CAMERA
+permission using Capacitor's existing runtime permission handling, without adding
+microphone access or requiring camera hardware. It cannot change permissions in an
+already-installed APK. Physical Android camera and multi-device audio testing are
+still required; browser media/RPC fixtures are not a real-device test.
+
+Validation for the redesign: 169 unit tests; 14 SQL/configuration tests; TypeScript,
+web production build and ESLint (zero errors, 13 existing image warnings). Controlled
+browser suites at 320/light/reduced-motion, 390/dark and 1280/light cover Home/Profile,
+local image QR decode, rejected/late camera permission cleanup, explicit join,
+code rotation, missing-migration fallback, guest controls, queue, leave/end, cleanup
+and archives. Existing playlist/player and Wrapped browser regression suites pass.

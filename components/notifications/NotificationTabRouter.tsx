@@ -23,7 +23,9 @@ export function NotificationTabRouter() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get('tab');
-    if (fromUrl) {
+    // Only the root's legacy notification tab belongs to this bridge.
+    // /library?tab=history (and other page-local filters) must stay intact.
+    if (fromUrl && window.location.pathname === '/') {
       const target = resolveNotificationTarget(`/?tab=${encodeURIComponent(fromUrl)}`);
       if (target.kind === 'tab') setActiveTab(target.tab);
       params.delete('tab');

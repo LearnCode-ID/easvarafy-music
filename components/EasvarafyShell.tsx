@@ -30,6 +30,7 @@ function ScreenLoading() {
 }
 
 const PlaylistLanding = dynamic(() => import("@/components/PlaylistLanding").then(module => module.PlaylistLanding), { loading: ScreenLoading });
+const ProfileHub = dynamic(() => import("./ProfileHub").then(m=>m.ProfileHub), { loading: ScreenLoading });
 const ProfileView = dynamic(() => import("@/components/ProfileView").then(module => module.ProfileView), { loading: ScreenLoading });
 const ChartsView = dynamic(() => import("@/components/ChartsView").then(module => module.ChartsView), { loading: ScreenLoading });
 const DetailView = dynamic(() => import("@/components/DetailView").then(module => module.DetailView), { loading: ScreenLoading });
@@ -110,10 +111,10 @@ export function EasvarafyShell() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         <OfflineStatusBanner />
-        {!playlistRoute && !wrappedRoute && <MobileTopBar />}
+        {!playlistRoute && !wrappedRoute && !pathname.startsWith('/profile') && !pathname.startsWith('/party') && <MobileTopBar />}
 
         <main
-          className={`flex-1 px-4 sm:px-8 ${playlistRoute ? 'pt-[env(safe-area-inset-top)] lg:pt-14' : 'pt-5 lg:pt-14'} max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
+          className={`flex-1 px-4 sm:px-8 ${playlistRoute ? 'pt-[env(safe-area-inset-top)] lg:pt-14' : pathname.startsWith('/profile') || pathname.startsWith('/party') ? 'pt-[calc(1.25rem+env(safe-area-inset-top))] lg:pt-14' : 'pt-5 lg:pt-14'} max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
             currentTrack ? "lg:pb-32" : "lg:pb-14"
           }`}
         >
@@ -150,6 +151,8 @@ export function EasvarafyShell() {
             <ListenersView />
           ) : pathname.startsWith('/blend') ? (
             <BlendLanding code={query.get('code')} id={query.get('id')} />
+          ) : /^\/profile\/?$/.test(pathname) && !query.get('id') ? (
+            <ProfileHub key={auth.userId || 'guest'} />
           ) : profileId ? (
             <ProfileView key={profileId} userId={profileId} />
           ) : pathname.startsWith("/profile") ? (
@@ -176,7 +179,7 @@ export function EasvarafyShell() {
           ) : activeTab === "charts" ? (
             <ChartsView />
           ) : activeTab === "library" ? (
-            <LibraryView />
+            <LibraryView key={query.get("tab") || "playlists"} />
           ) : activeTab === "listeners" ? (
             <ListenersView />
           ) : (

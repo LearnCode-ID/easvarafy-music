@@ -4,6 +4,7 @@ export async function musicRpc<T>(
   action: string,
   data: Record<string, unknown> = {},
   expectedUser?: string | null,
+  endpoint: "social_music" | "party_invitation" = "social_music",
 ): Promise<T> {
   if (!isSupabaseConfigured) throw new Error("Supabase belum dikonfigurasi.");
   if (typeof navigator !== "undefined" && !navigator.onLine)
@@ -18,7 +19,7 @@ export async function musicRpc<T>(
   )
     throw new Error("Sesi akun berubah. Muat ulang halaman.");
   const { data: result, error } = await supabase
-    .rpc("social_music", { p_action: action, p_data: data })
+    .rpc(endpoint, { p_action: action, p_data: data })
     .setHeader("Authorization", `Bearer ${session.access_token}`);
   if (error)
     throw new Error(

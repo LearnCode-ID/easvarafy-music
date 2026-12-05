@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDesktopLayout } from '@/lib/ui/useDesktopLayout';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Compass,
   Home,
   Library,
   Loader2,
@@ -35,7 +34,6 @@ const MOBILE_TABS: Array<{
 }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'search', label: 'Search', icon: Search },
-  { id: 'charts', label: 'Explore', icon: Compass },
   { id: 'library', label: 'Library', icon: Library },
   { id: 'profile', label: 'Profil', icon: UserRound },
 ];
@@ -203,7 +201,7 @@ export function MobileBottomTabs() {
     if (typeof window === 'undefined' || !isLiquidGlass) return;
     const dockW = Math.min(448, Math.max(280, window.innerWidth - 24));
     const compactCenterW = Math.max(120, dockW - 54 * 2 - 20);
-    const dropletW = Math.max(64, Math.round(dockW / 5));
+    const dropletW = Math.max(64, Math.round(dockW / MOBILE_TABS.length));
     registerLiquidGlassFilter('pill', dockW, 52);
     registerLiquidGlassFilter('pill', dockW, 62);
     registerLiquidGlassFilter('orb', 54, 54);
@@ -432,7 +430,7 @@ export function MobileBottomTabs() {
           aria-label="Mobile navigation"
           className="glass-nav glass-surface max-w-md mx-auto"
         >
-          <div className="max-w-md mx-auto h-[64px] grid grid-cols-5 items-center px-2">
+          <div className="max-w-md mx-auto h-[64px] grid grid-cols-4 items-center px-2">
             {MOBILE_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id && !detailTarget;
@@ -739,7 +737,7 @@ export function MobileBottomTabs() {
                 onPointerMove={handleNavPointerMove}
                 onPointerUp={handleNavPointerUp}
                 onPointerCancel={handleNavPointerCancel}
-                className="relative h-[62px] rounded-full p-1.5 grid grid-cols-5 items-center gap-0.5 touch-none select-none overflow-visible cursor-grab active:cursor-grabbing"
+                className="relative h-[62px] rounded-full p-1.5 grid grid-cols-4 items-center gap-0.5 touch-none select-none overflow-visible cursor-grab active:cursor-grabbing"
               >
                 {/* Dedicated SVG Refraction Backdrop Layer (sibling of tabs & droplet so overflow-visible droplet never clips) */}
                 <LiquidGlassBackdropLayer

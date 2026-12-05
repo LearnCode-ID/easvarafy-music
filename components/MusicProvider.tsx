@@ -374,7 +374,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [activeTabState, setActiveTabState] = useState<NavTab>("home");
   const activeTab = pathname === "/"
     ? activeTabState
-    : tabForPath(pathname) ?? (pathname.startsWith("/profile")
+    : tabForPath(pathname) ?? ((pathname.startsWith("/profile") || pathname.startsWith("/party"))
       ? "profile"
       : pathname.startsWith("/blend") || pathname.startsWith("/playlist")
       ? "library"
@@ -1775,7 +1775,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       } else if (tab === "profile") {
         if (!requireAuth("Masuk untuk membuka profil kamu.")) return;
         router.push(
-          isNativeApp() ? `/profile/?id=${userId}` : `/profile/${userId}`
+          "/profile"
         );
       } else {
         setActiveTabState(tab);
@@ -1783,7 +1783,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       }
       setDetailTarget(null);
     },
-    [pathname, requireAuth, router, userId]
+    [pathname, requireAuth, router]
   );
 
   const openDetail = useCallback(

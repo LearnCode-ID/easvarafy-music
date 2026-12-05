@@ -10,7 +10,7 @@ export function nativeAppLinkPath(raw: string): string | null {
     if (/^\/(party|collaborate)\/?$/.test(url.pathname)) {
       const path=url.pathname.split('/')[1];const code=url.searchParams.get('code');const id=url.searchParams.get('id');const owner=url.searchParams.get('owner');
       const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if(path==='party'){if(code)return /^[a-f0-9]{64}$/i.test(code)?`/party/?code=${code}`:null;if(id)return uuid.test(id)?`/party/?id=${id}`:null;return '/party/';}
+      if(path==='party'){const invite=url.searchParams.get('invite');if(invite)return /^[a-f0-9]{16}$/i.test(invite)?`/party/?invite=${invite.toUpperCase()}`:null;if(code)return /^[a-f0-9]{64}$/i.test(code)?`/party/?code=${code}`:null;if(id)return uuid.test(id)?`/party/?id=${id}`:null;return '/party/';}
       if(!owner||!uuid.test(owner)||!id||!(/^[a-z0-9][a-z0-9_-]{0,127}$/i.test(id))||(code&&!/^[a-f0-9]{64}$/i.test(code)))return null;
       return `/collaborate/?owner=${owner}&id=${encodeURIComponent(id)}${code?`&code=${code}`:''}`;
     }

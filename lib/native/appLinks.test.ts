@@ -115,3 +115,8 @@ test('private social invites allow only validated capabilities on the app origin
  assert.equal(nativeAppLinkPath(`${origin}/collaborate?owner=${id}&id=mine&code=bad`),null);
  assert.equal(nativeAppLinkPath('https://other.example/party'),null);
 });
+
+test('short party invitations preserve confirmation code in native routing',()=>{
+ assert.equal(nativeAppLinkPath(`${origin}/party?invite=abcdef1234567890`),'/party/?invite=ABCDEF1234567890');
+ assert.equal(nativeAppLinkPath(`${origin}/party?invite=bad`),null);
+});

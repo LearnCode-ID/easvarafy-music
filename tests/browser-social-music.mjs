@@ -49,17 +49,27 @@ try {
     };
     const exp = Math.floor(Date.now() / 1000) + 3600;
     const token = `${Buffer.from(
-      JSON.stringify({ alg: "HS256", typ: "JWT" }),
+      JSON.stringify({ alg: "HS256", typ: "JWT" })
     ).toString("base64url")}.${Buffer.from(
       JSON.stringify({
         sub: owner,
         aud: "authenticated",
         role: "authenticated",
         exp,
-      }),
+      })
     ).toString("base64url")}.fixture`;
     await context.addInitScript(
-      ({ user, token, exp, theme }) => {
+      ({ user, token, exp, theme, songs }) => {
+        localStorage.setItem(
+          `sonora_play_history_v1:${user.id}`,
+          JSON.stringify(
+            songs.map((track, i) => ({
+              track,
+              playCount: i + 1,
+              lastPlayedAt: Date.now() - i * 1000,
+            }))
+          )
+        );
         if (!sessionStorage.getItem("fixture-guest"))
           localStorage.setItem(
             "sb-fixture-auth-token",
@@ -70,21 +80,23 @@ try {
               expires_in: 3600,
               token_type: "bearer",
               user,
-            }),
+            })
           );
         const monthParts = new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Jakarta",
           year: "numeric",
           month: "2-digit",
         }).formatToParts(new Date());
-        const monthKey = `${monthParts.find((p) => p.type === "year").value}-${monthParts.find((p) => p.type === "month").value}`;
+        const monthKey = `${monthParts.find((p) => p.type === "year").value}-${
+          monthParts.find((p) => p.type === "month").value
+        }`;
         localStorage.setItem(
           `easvarafy:wrapped:welcome:v1:${user.id}:${monthKey}`,
-          "seen",
+          "seen"
         );
         localStorage.setItem(
           "sonora_settings_v1",
-          JSON.stringify({ theme, pureBlack: false, dynamicColor: true }),
+          JSON.stringify({ theme, pureBlack: false, dynamicColor: true })
         );
         Object.defineProperty(navigator, "share", {
           configurable: true,
@@ -157,7 +169,7 @@ try {
         };
         window.YT = { Player };
       },
-      { user, token, exp, theme },
+      { user, token, exp, theme, songs }
     );
     const page = await context.newPage();
     page.on("pageerror", (error) => {
@@ -179,6 +191,9 @@ try {
     const roomId = "22222222-2222-4222-8222-222222222222";
     const code = "a".repeat(64);
     let room = null;
+    let issuedCodes = 0;
+    let supportsShort = true;
+    const shortCode = () => `ABCDEF123456789${issuedCodes}`;
     let archives = [];
     let saves = 0;
     let rejectSave = false;
@@ -211,6 +226,7 @@ try {
           id: owner,
           name: "Pendengar Uji",
           avatar_url: null,
+          streak: { current: 2, longest: 2, active_today: true, days: [] },
         });
       if (url.includes("get_recommendation_taste"))
         return reply({ enabled: true, epoch: 0, events: [] });
@@ -229,6 +245,23 @@ try {
         };
         return reply(playlist);
       }
+      if (url.includes("party_invitation")) {
+        const { p_action: a, p_data: d } = route.request().postDataJSON();
+        if (!supportsShort)
+          return route.fulfill({
+            status: 404,
+            json: { code: "PGRST202", message: "function does not exist" },
+          });
+        if (a === "issue") {
+          issuedCodes++;
+          return reply({ code: shortCode() });
+        }
+        return reply(
+          d.code === shortCode()
+            ? { id: roomId }
+            : { error: "Kode tidak valid atau kedaluwarsa." }
+        );
+      }
       if (url.includes("social_music")) {
         const { p_action: a, p_data: d } = route.request().postDataJSON();
         if (a === "collab_list") return reply([]);
@@ -237,7 +270,7 @@ try {
         if (a === "collab_revoke") return reply({ revoked: true });
         if (a === "party_list")
           return reply(
-            room ? [{ id: roomId, title: room.title, host_id: owner }] : [],
+            room ? [{ id: roomId, title: room.title, host_id: owner }] : []
           );
         if (a === "party_create") {
           room = {
@@ -304,12 +337,12 @@ try {
       route.fulfill({
         contentType: "image/svg+xml",
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><path fill="#896264" d="M0 0h300v300H0z"/></svg>',
-      }),
+      })
     );
     await page.route("**/api/music/**", (route) =>
       route.fulfill({
         json: { shelves: [], tracks: songs, results: songs, candidates: [] },
-      }),
+      })
     );
     await page.goto(base + "/playlist/owned-list");
     const options = page.getByRole("button", {
@@ -328,7 +361,7 @@ try {
     assert.equal(
       await page.getByRole("dialog").count(),
       1,
-      "one bottom sheet only",
+      "one bottom sheet only"
     );
     assert.equal(saves, 0);
     assert.equal(await cleanup.getByRole("checkbox").count(), 1);
@@ -369,9 +402,7 @@ try {
         throw e;
       });
     assert.ok(
-      (await collab.getByLabel("Tautan kolaborasi").inputValue()).includes(
-        code,
-      ),
+      (await collab.getByLabel("Tautan kolaborasi").inputValue()).includes(code)
     );
     await collab
       .getByRole("button", { name: "Bagikan undangan", exact: true })
@@ -381,23 +412,77 @@ try {
     ]);
     await page.keyboard.press("Escape");
     await page.goto(base + "/");
-    await page.getByRole("link", { name: /Listening Party/ }).waitFor();
-    assert.equal(await page.locator(".feature-new").first().innerText(), "NEW");
-    await page.getByRole("link", { name: /Listening Party/ }).click();
+    await page.locator(".home-shortcuts").waitFor();
+    assert.equal(await page.locator(".home-story-cards>a").count(), 3);
+    assert.equal(await page.locator(".home-recent-list>div").count(), 3);
+    assert.equal(
+      await page.locator(".home-recent-list strong").first().innerText(),
+      "Cloud"
+    );
+    assert.equal(await page.locator(".home-recent-cards>button").count(), 3);
+    assert.equal(
+      await page.locator(".home-ref-tagline").innerText(),
+      "Musik pilihan, untuk setiap sisi harimu."
+    );
+    await page.screenshot({
+      path: `.cache/redesign-home-${width}.png`,
+      fullPage: false,
+    });
     await page
-      .getByRole("button", { name: "Buat ruang dari antrean saya" })
+      .getByRole("button", { name: "Buka lagu yang disukai", exact: true })
       .click();
     await page
-      .getByRole("heading", { name: "Kontrol host", exact: true })
+      .getByRole("heading", { name: /Liked Songs/ })
+      .waitFor({ timeout: 8000 })
+      .catch(async (e) => {
+        console.error(page.url(), await page.locator("main").innerText());
+        await page.screenshot({ path: ".cache/liked-debug.png" });
+        throw e;
+      });
+    await page.goto(base + "/profile");
+    await page.getByTestId("profile-hub").waitFor();
+    await page.getByText("hari berturut-turut", { exact: true }).waitFor();
+    await page.screenshot({
+      path: `.cache/redesign-profile-${width}.png`,
+      fullPage: false,
+    });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      ),
+      "profile no overflow"
+    );
+    if (width < 1024) {
+      const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+      assert.equal(
+        await nav.getByRole("button", { name: "Explore", exact: true }).count(),
+        0
+      );
+      assert.equal(
+        await nav.getByRole("button", { name: "Profil", exact: true }).count(),
+        1
+      );
+    }
+    await page.getByRole("link", { name: /Dengar Bersama/ }).click();
+    await page
+      .getByRole("button", { name: "Buat Dengar Bersama", exact: true })
+      .click();
+    await page
+      .getByRole("button", {
+        name: "Buat ruang dari antrean saya",
+        exact: true,
+      })
+      .click();
+    await page
+      .getByRole("heading", { name: "Dengar Bersama", exact: true })
       .waitFor();
     await page
       .getByRole("button", { name: "Ikuti pemutaran ruang", exact: true })
       .click();
-    await page.getByText(/Mengikuti host · dijeda/).waitFor();
     assert.notEqual(
       await page.evaluate(() => window.__fixturePlayer?.state),
       1,
-      "following a paused room must not autoplay",
+      "paused room must not autoplay"
     );
     await page
       .getByRole("button", {
@@ -405,32 +490,160 @@ try {
         exact: true,
       })
       .click();
-    await page
-      .getByRole("button", { name: "Putar ruang", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Ikuti pemutaran ruang", exact: true })
-      .click();
-    await page.getByText(/Mengikuti host/).waitFor();
+    await page.getByRole("button", { name: "Putar", exact: true }).click();
     await page.waitForFunction(
-      () => window.__fixturePlayer?.id === "playlist-b",
+      () => window.__fixturePlayer?.id === "playlist-b"
     );
     await page
-      .getByRole("button", { name: "Buat / perbarui undangan", exact: true })
+      .getByRole("button", { name: "Undang teman", exact: true })
       .click();
-    await page.getByLabel("Tautan Listening Party").waitFor();
-    await page.screenshot({ path: `.cache/social-party-${width}.png` });
-    // Exercise explicit invite acceptance and guest playback consent separately.
+    const invitation = page.getByRole("dialog", {
+      name: "Undang teman",
+      exact: true,
+    });
+    await invitation.locator("img.party-qr").waitFor();
+    await invitation
+      .getByText("ABCD EF12 3456 7891", { exact: true })
+      .waitFor();
+    let qrBuffer = Buffer.from(
+      (await invitation.locator("img.party-qr").getAttribute("src")).split(
+        ","
+      )[1],
+      "base64"
+    );
+    await invitation
+      .getByRole("button", { name: "Bagikan tautan", exact: true })
+      .click();
+    assert.deepEqual(await page.evaluate(() => window.__shared), {
+      url: "https://easvarafy-music.vercel.app/party?invite=ABCDEF1234567891",
+    });
+    await page.screenshot({
+      path: `.cache/redesign-invite-${width}.png`,
+      fullPage: false,
+    });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Opsi ruang", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Perbarui undangan", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText("ABCD EF12 3456 7892", { exact: true })
+      .waitFor();
+    assert.equal(
+      issuedCodes,
+      2,
+      "rotate must request a fresh code rather than use stale state"
+    );
+    await page.getByRole("dialog").locator("img.party-qr").waitFor();
+    qrBuffer = Buffer.from(
+      (
+        await page
+          .getByRole("dialog")
+          .locator("img.party-qr")
+          .getAttribute("src")
+      ).split(",")[1],
+      "base64"
+    );
+    await page.keyboard.press("Escape");
+    await page.screenshot({
+      path: `.cache/redesign-party-${width}.png`,
+      fullPage: false,
+    });
     await page
       .getByRole("button", {
         name: "Berhenti mengikuti pemutaran",
         exact: true,
       })
       .click();
+    await page.goto(base + "/party");
+    await page
+      .getByRole("button", { name: "Gabung dengan kode / QR", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Pindai QR", exact: true }).click();
+    const scanner = page.locator(".party-scanner");
+    // Late camera permission resolution after close must stop all media tracks.
+    await page.evaluate(() => {
+      window.__stopped = 0;
+      navigator.mediaDevices.getUserMedia = () =>
+        new Promise(
+          (resolve) =>
+            (window.__resolveCamera = () =>
+              resolve({
+                getTracks: () => [
+                  {
+                    stop() {
+                      window.__stopped++;
+                    },
+                  },
+                ],
+              }))
+        );
+    });
+    await scanner
+      .getByRole("button", { name: "Pindai dengan kamera", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Tutup pemindai", exact: true })
+      .click();
+    await page.evaluate(() => window.__resolveCamera());
+    await page.waitForFunction(() => window.__stopped === 1);
+    await page.getByRole("button", { name: "Pindai QR", exact: true }).click();
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException("Denied", "NotAllowedError");
+      };
+    });
+    await scanner
+      .getByRole("button", { name: "Pindai dengan kamera", exact: true })
+      .click();
+    await scanner.getByText(/Izin kamera ditolak/).waitFor();
+    await scanner
+      .locator("input[type=file]")
+      .setInputFiles({
+        name: "invite.png",
+        mimeType: "image/png",
+        buffer: qrBuffer,
+      });
+    await page
+      .getByRole("button", { name: "Konfirmasi bergabung", exact: true })
+      .waitFor();
+    assert.ok(
+      new URL(page.url()).pathname === "/party",
+      "decoding alone does not accept invite"
+    );
+    await page
+      .getByRole("button", { name: "Konfirmasi bergabung", exact: true })
+      .click();
+    await page
+      .getByRole("heading", { name: "Dengar Bersama", exact: true })
+      .waitFor();
+    // No migration: original capability QR/link remains a functioning fallback.
+    supportsShort = false;
+    await page
+      .getByRole("button", { name: "Undang teman", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText(/Kode ringkas belum tersedia/)
+      .waitFor();
+    assert.equal(
+      await page.getByLabel("Tautan Listening Party").inputValue(),
+      `https://easvarafy-music.vercel.app/party?code=${code}`
+    );
+    await page.getByRole("dialog").locator("img.party-qr").waitFor();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bagikan tautan", exact: true })
+      .click();
+    assert.deepEqual(await page.evaluate(() => window.__shared), {
+      url: `https://easvarafy-music.vercel.app/party?code=${code}`,
+    });
+    await page.keyboard.press("Escape");
+    // Guest receives no host controls; joining still requires playback consent.
     room.host_id = "33333333-3333-4333-8333-333333333333";
     room.members.push({ id: room.host_id, name: "Host Uji" });
     await page.goto(base + `/party?code=${code}`);
-    assert.equal(await page.getByText(/Mengikuti host/).count(), 0);
     await page
       .getByRole("button", { name: "Terima undangan ruang", exact: true })
       .click();
@@ -438,16 +651,19 @@ try {
       .getByRole("button", { name: "Ikuti pemutaran ruang", exact: true })
       .waitFor();
     assert.equal(
+      await page.getByRole("button", { name: "Putar", exact: true }).count(),
+      0
+    );
+    assert.equal(
       await page
-        .getByRole("heading", { name: "Kontrol host", exact: true })
-        .count(),
-      0,
-      "guest never gets host controls",
+        .getByRole("button", { name: "Acak", exact: true })
+        .isDisabled(),
+      true
     );
     await page
       .getByRole("button", { name: "Ikuti pemutaran ruang", exact: true })
       .click();
-    await page.getByText(/Mengikuti host/).waitFor();
+    await page.getByRole("button", { name: "Tambah", exact: true }).click();
     await page.getByLabel("Cari lagu untuk ditambahkan").fill("Alpha");
     await page
       .getByRole("button", { name: "Tambahkan Alpha", exact: true })
@@ -455,15 +671,13 @@ try {
     await page.waitForFunction(
       () =>
         document.querySelectorAll(".social-track-list [aria-current]")
-          .length === 1,
+          .length === 1
     );
-    assert.equal(
-      room.queue.length,
-      4,
-      "guest addition persists to the shared queue",
-    );
+    assert.equal(room.queue.length, 4, "guest queue addition persists");
+    await page.keyboard.press("Escape");
     room.host_id = owner;
     await page.goto(base + `/party?id=${roomId}`);
+    await page.getByRole("button", { name: "Opsi ruang", exact: true }).click();
     await page
       .getByRole("button", { name: "Akhiri ruang", exact: true })
       .click();
@@ -471,7 +685,7 @@ try {
       .getByRole("button", { name: "Konfirmasi keluar", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Buat ruang dari antrean saya" })
+      .getByRole("button", { name: "Buat Dengar Bersama", exact: true })
       .waitFor();
     await page.goto(base + "/wrapped?archive=1");
     await page
@@ -494,13 +708,13 @@ try {
     await page.getByText(/Belum ada arsip tersimpan/).waitFor();
     assert.ok(
       await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
+        () => document.documentElement.scrollWidth <= innerWidth
       ),
-      "no horizontal overflow",
+      "no horizontal overflow"
     );
     await context.close();
     console.log(
-      `PASS social music ${width}px ${theme}: preview/confirm/error cleanup, collaboration URL-only invite, NEW entry, party host playback/leave, saved archive story/delete`,
+      `PASS social music ${width}px ${theme}: preview/confirm/error cleanup, collaboration URL-only invite, Home/Profile hub, four tabs, local QR camera lifecycle/image/confirm/rotation/fallback, party host/guest playback/leave, saved archive story/delete`
     );
   }
   assert.deepEqual(errors, []);

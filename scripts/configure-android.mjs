@@ -27,6 +27,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { configureAppLinks } from './android-app-links.mjs';
+import { configureQrCamera } from './android-qr-camera.mjs';
 
 const root = process.cwd();
 const manifestPath = path.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
@@ -39,7 +40,7 @@ const valuesDir = path.join(resDir, 'values');
 const valuesV31Dir = path.join(resDir, 'values-v31');
 
 if (existsSync(manifestPath)) {
-  let manifest = configureAppLinks(readFileSync(manifestPath, 'utf8'));
+  let manifest = configureQrCamera(configureAppLinks(readFileSync(manifestPath, 'utf8')));
 
   if (!manifest.includes('android:scheme="com.easvarafy.app"')) {
     const deepLinkFilter = `

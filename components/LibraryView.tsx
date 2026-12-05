@@ -3,6 +3,7 @@
 import { useAuth } from './auth/AuthProvider';
 import { CollaborativePlaylists } from './PlaylistCollaboration';
 import { PartyEntry } from './PartyEntry';
+import { useSearchParams } from 'next/navigation';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDownToLine,
@@ -70,6 +71,7 @@ const SORT_OPTIONS: Array<{ id: LibraryTrackSortMode; label: string }> = [
 
 export function LibraryView() {
   const auth=useAuth();
+  const query=useSearchParams();
   const {
     likedTracks,
     libraryLoading,
@@ -88,7 +90,7 @@ export function LibraryView() {
 
   // Without internet, open straight on the downloaded songs.
   const [tab, setTab] = useState<LibraryTab>(() =>
-    typeof navigator !== 'undefined' && navigator.onLine === false ? 'downloads' : 'playlists'
+    typeof navigator !== 'undefined' && navigator.onLine === false ? 'downloads' : ['history','stats','liked','blend'].includes(query.get('tab')||'') ? query.get('tab') as LibraryTab : 'playlists'
   );
   const [viewMode, setViewMode] = useState<ViewLayout>('grid');
   const showLoadingSkeleton = libraryLoading && (

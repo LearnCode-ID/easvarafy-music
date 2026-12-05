@@ -1,7 +1,7 @@
 "use client";
 
-import { PartyEntry } from "./PartyEntry";
-import { WrappedEntry } from "./WrappedWelcome";
+import { HomeOverview } from "./HomeOverview";
+
 import { PageSkeleton } from "./PageSkeleton";
 
 import { TopPicksCollageSection } from "./HomeEditorialSections";
@@ -12,7 +12,6 @@ import React, {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { motion } from "motion/react";
 import {
@@ -42,15 +41,6 @@ import {
 } from "@/lib/metrolist/recommendations";
 import type { HomeShelf, HomeShelfItem, Track } from "@/lib/metrolist/types";
 import { apiUrl } from "@/lib/api/base";
-
-const emptySubscribe = () => () => {};
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
 
 const HOME_MOOD_CHIPS = [
   { id: "all", label: "All", query: "" },
@@ -183,12 +173,6 @@ export function HomeView() {
   );
   const [genreLoading, setGenreLoading] = useState(false);
   const genreCacheRef = useRef<Record<string, Track[]>>({});
-
-  const greeting = useSyncExternalStore(
-    emptySubscribe,
-    getGreeting,
-    () => "Listen Now"
-  );
 
   const genreScopeKey = `${settings.region}:${
     settings.hideVideoSongs ? "audio" : "all"
@@ -629,72 +613,12 @@ export function HomeView() {
 
   return (
     <div className="glass-home space-y-8 pb-8">
-      <WrappedEntry />
-      <PartyEntry />
-      {/* Top Greeting Header & Mood Chips */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-tight truncate">
-              {greeting}
-            </h1>
-            <p className="text-[13px] opacity-60 mt-0.5">
-              Musik pilihan, untuk setiap sisi harimu.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab("search")}
-              aria-label="Search music"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all"
-            >
-              <Search className="w-[18px] h-[18px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                homeRecommendations.retry();
-                void refreshHome();
-              }}
-              disabled={loading}
-              aria-label="Refresh home feed"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`w-[17px] h-[17px] ${loading ? "animate-spin" : ""}`}
-              />
-            </button>
-          </div>
-        </div>
-
-        <PersonalizationSettings
-          key={personalization.store.owner || "guest"}
-          compact
-        />
-
-        {/* Mood Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {HOME_MOOD_CHIPS.map((chip) => {
-            const active = selectedMood === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => void handleSelectMood(chip.id, chip.query)}
-                className={`px-3.5 h-8 rounded-full text-[13px] font-semibold shrink-0 transition-all ${
-                  active
-                    ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)]"
-                    : "metro-surface text-neutral-700 dark:text-neutral-200 hover:brightness-110"
-                }`}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
+      <HomeOverview tracks={speedDial.length?speedDial:homeTracks.slice(0,8)} />
+      <div id="home-music" className="home-music-filter">
+        <div className="home-section-heading"><h2>Musik untukmu</h2><button aria-label="Refresh home feed" disabled={loading} onClick={()=>{homeRecommendations.retry();void refreshHome();}}><RefreshCw size={18}/></button></div>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">{HOME_MOOD_CHIPS.map(chip=><button key={chip.id} onClick={()=>void handleSelectMood(chip.id,chip.query)} aria-pressed={selectedMood===chip.id} className="home-mood-chip">{chip.label==='All'?'Semua':chip.label}</button>)}</div>
+        <details className="text-xs opacity-70"><summary>Personalisasi musik</summary><PersonalizationSettings key={personalization.store.owner||'guest'} compact/></details>
       </div>
-
       {/* Mood Filtered Results (when a mood chip is selected) */}
       {selectedMood !== "all" && (
         <section className="space-y-3">
