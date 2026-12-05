@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { ArrowUpCircle, CheckCircle2, Loader2, RefreshCw, Smartphone } from 'lucide-react';
+import { ArrowUpCircle, CheckCircle2, Loader2, RefreshCw, Smartphone } from '@/components/icons';
 import {
   checkForAppUpdate,
   getInstalledAppInfo,

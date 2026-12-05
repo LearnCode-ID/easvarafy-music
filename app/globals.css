@@ -400,6 +400,34 @@
   background-color: rgba(255, 255, 255, 0.08);
 }
 
+/* iOS-style Library placeholders; theme-aware and scoped so existing loaders
+   retain their current animation. Only the highlight transform is animated. */
+.library-skeleton .skeleton-block {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  animation: none;
+  background-color: color-mix(in srgb, var(--m3-on-surface) 9%, var(--m3-surface));
+}
+.library-skeleton .skeleton-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 15%, color-mix(in srgb, var(--m3-on-surface) 7%, transparent) 50%, transparent 85%);
+  transform: translateX(-110%);
+  animation: librarySkeletonShimmer 1.9s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes librarySkeletonShimmer {
+  100% { transform: translateX(110%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .library-skeleton .skeleton-block::after {
+    animation: none;
+    display: none;
+  }
+}
+
 /* Dynamic Island Equalizer Bars (Compositor-only scaleY) */
 @keyframes islandEqBounce {
   0%, 100% {
@@ -488,4 +516,98 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Profile surfaces inherit the same Material theme tokens as the player. */
+.m3-card {
+  border-radius: 24px;
+  border: 1px solid var(--m3-outline-variant, var(--m3-border));
+  background: var(--m3-surface-container, var(--m3-surface));
+  color: var(--m3-on-surface);
+}
+.profile-button {
+  display: inline-flex; align-items: center; gap: .5rem;
+  min-height: 44px; padding: .625rem 1rem; border-radius: 999px;
+  background: var(--m3-surface-container-high); color: var(--m3-on-surface);
+  border: 1px solid var(--m3-outline-variant, var(--m3-border));
+  font-size: .875rem; font-weight: 600;
+}
+.profile-button:hover { background: var(--m3-primary-container); color: var(--m3-on-primary-container); }
+.profile-button:disabled { opacity: .5; cursor: wait; }
+.profile-button:focus-visible, .profile-input:focus-visible { outline: 2px solid var(--m3-primary); outline-offset: 3px; }
+.profile-input {
+  display: block; width: 100%; margin-top: .4rem; padding: .75rem;
+  border-radius: 12px; border: 1px solid var(--m3-outline-variant, var(--m3-border));
+  background: var(--m3-surface-container-high); color: var(--m3-on-surface);
+}
+.profile-editor { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+@keyframes profile-flame { 50% { transform: scale(.96) rotate(2deg); } }
+@media (prefers-reduced-motion: no-preference) { .profile-flame { animation: profile-flame 2.4s ease-in-out infinite; } }
+
+/* Semantic aliases for profile components, derived from Easvarafy's existing
+   surfaces. Accent/surface variables remain controlled by resolveMetrolistTheme. */
+:root {
+  --m3-on-surface: #1A1C20;
+  --m3-on-surface-variant: #64748b;
+  --m3-outline-variant: var(--m3-border);
+  --m3-surface-container: var(--m3-surface);
+  --m3-surface-container-high: var(--m3-surface-high);
+  --m3-surface-container-highest: var(--m3-surface-high);
+  --m3-secondary-container: var(--m3-primary-soft);
+}
+.dark { --m3-on-surface: #E6E8EE; --m3-on-surface-variant: #94a3b8; }
+
+/* Profile playlist cards share the app palette and remain usable on touch. */
+.profile-playlist-card { border: 1px solid color-mix(in srgb, var(--m3-on-surface) 8%, transparent); transition: border-color 160ms ease, background-color 160ms ease; }
+.profile-playlist-art { background: var(--m3-surface-container, var(--m3-surface)); }
+.profile-playlist-play { background: var(--m3-primary); color: var(--m3-on-primary); }
+.profile-playlist-share { background: color-mix(in srgb, var(--m3-primary) 12%, transparent); color: var(--m3-primary); }
+.profile-playlists :is(a, button, select):focus-visible,
+.profile-playlist-search:focus-within { outline: 2px solid var(--m3-primary); outline-offset: 3px; }
+@media (hover: hover) { .profile-playlist-card:hover { border-color: color-mix(in srgb, var(--m3-primary) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block { animation: none; }
+  .profile-playlist-card { transition: none; }
+}
+
+/* Blend: shared cover art, touch-sized actions and responsive private invite cards. */
+.blend-cover { aspect-ratio: 1; width: 100%; max-width: 320px; margin-inline: auto; position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(140deg, #38226a, #275a68 54%, #76bc9b); box-shadow: inset 0 0 0 1px #ffffff26; }
+.blend-cover-brand { font-size: 10px; font-weight: 800; letter-spacing: .22em; }
+.blend-cover strong { display: block; font-size: clamp(30px, 7vw, 52px); line-height: 1.1; letter-spacing: -.045em; }
+.blend-cover p { font-size: 12px; margin-top: 6px; color: #ffffffd9; }
+.blend-cover-orbits { position: absolute; inset: 20% 10% 30%; display: grid; place-items: center; z-index: -1; }
+.blend-cover-orbits span { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #ffffff70; left: 0; }
+.blend-cover-orbits span + span { left: auto; right: 0; }
+.blend-cover-orbits svg { width: 32px; height: 32px; opacity: .8; }
+.blend-cover-compact { width: 88px; border-radius: 16px; margin: 0 0 12px; padding: 9px; }
+.blend-cover-compact .blend-cover-brand { font-size: 5px; }
+.blend-cover-compact strong { font-size: 20px; }
+.blend-cover-compact .blend-cover-orbits svg { width: 16px; height: 16px; }
+.blend-cover-compact .blend-cover-orbits span { border-width: 1px; }
+.blend-share-preview { text-align: center; }
+.blend-share-preview .blend-cover { max-width: 240px; }
+.blend-share-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.blend-share-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 82px; padding: 12px 4px; font-size: 11px; font-weight: 600; border-radius: 18px; background: color-mix(in srgb, var(--m3-primary) 10%, var(--m3-surface)); color: var(--m3-on-surface); border: 1px solid color-mix(in srgb, var(--m3-primary) 16%, transparent); }
+.blend-share-option svg { width: 23px; height: 23px; color: var(--m3-primary); }
+.blend-share-option:disabled { opacity: .45; }
+.blend-share-option:focus-visible, .blend-hub button:focus-visible { outline: 2px solid var(--m3-primary); outline-offset: 3px; }
+.blend-hub-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface)), var(--m3-surface)); overflow: hidden; }
+.blend-hub-cover { max-width: 200px; margin: 0 auto 24px; }
+.blend-list-card { border: 1px solid color-mix(in srgb, var(--m3-on-surface) 9%, transparent); }
+.blend-detail-cover { max-width: 220px; margin-inline: auto; }
+@media (min-width: 640px) { .blend-hub-cover { float: right; width: 180px; margin: 0 0 20px 28px; } .blend-hub-hero::after { content: ''; display: block; clear: both; } }
+@media (prefers-reduced-motion: no-preference) { .blend-share-option { transition: background-color 160ms ease, transform 160ms ease; } .blend-share-option:active { transform: scale(.97); } }
+
+/* Streak fire is deliberately independent of the selectable theme accent. */
+.streak-flame-lit { filter: drop-shadow(0 2px 5px #fb6b1838); }
+.streak-flame-idle { opacity: .72; }
+.streak-count { color: #C2410C; }
+.dark .streak-count { color: #FFAA4D; }
+.streak-day-lit { background: linear-gradient(145deg, #FFD166 0%, #FF8A00 58%, #F04416 100%); box-shadow: inset 0 0 0 1px #d95e1633; }
+.streak-day-idle { background: #64748b1a; }
+.dark .streak-day-idle { background: #cbd5e10b; }
+@media (forced-colors: active) {
+  .streak-count { color: CanvasText; }
+  .streak-day-lit { background: Highlight; border: 1px solid Highlight; }
+  .streak-day-idle { border: 1px solid GrayText; }
 }

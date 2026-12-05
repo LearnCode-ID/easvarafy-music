@@ -6,6 +6,7 @@ export interface Profile {
   name: string | null;
   avatar_url: string | null;
   role: UserRole;
+  show_badges?: boolean;
   is_banned: boolean;
   created_at: string;
 }

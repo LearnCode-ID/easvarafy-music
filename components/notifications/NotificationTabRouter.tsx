@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useMusic } from '@/components/MusicProvider';
 import { consumePendingTab, OPEN_TAB_EVENT } from '@/lib/notifications/client';
@@ -12,11 +13,19 @@ import type { NavTab } from '@/lib/metrolist/types';
  */
 export function NotificationTabRouter() {
   const { setActiveTab } = useMusic();
+  const router = useRouter();
+  useEffect(()=>{
+    const open = (event:Event)=>{const path=(event as CustomEvent<{path:string}>).detail?.path;if(path && /^\/blend(?:\?|$)/.test(path))router.push(path);};
+    window.addEventListener('easvarafy:open-blend-path',open);
+    return()=>window.removeEventListener('easvarafy:open-blend-path',open);
+  },[router]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get('tab');
-    if (fromUrl) {
+    // Only the root's legacy notification tab belongs to this bridge.
+    // /library?tab=history (and other page-local filters) must stay intact.
+    if (fromUrl && window.location.pathname === '/') {
       const target = resolveNotificationTarget(`/?tab=${encodeURIComponent(fromUrl)}`);
       if (target.kind === 'tab') setActiveTab(target.tab);
       params.delete('tab');

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { ensureProfile, fetchProfile, homeForRole } from '@/lib/auth/profile';
 import { AuthShell, ErrorBanner, SubmitButton } from '@/components/auth/AuthUI';

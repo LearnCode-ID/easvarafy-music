@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BellRing, LayoutDashboard, LogOut, Music4, ShieldCheck, Users } from 'lucide-react';
+import { BellRing, LayoutDashboard, LogOut, Music4, ShieldCheck, Users } from '@/components/icons';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { AccountAvatar } from '@/components/auth/AccountMenu';
 import { displayNameOf } from '@/lib/auth/types';

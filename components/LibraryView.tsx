@@ -1,5 +1,9 @@
 'use client';
 
+import { useAuth } from './auth/AuthProvider';
+import { CollaborativePlaylists } from './PlaylistCollaboration';
+import { PartyEntry } from './PartyEntry';
+import { useSearchParams } from 'next/navigation';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDownToLine,
@@ -21,7 +25,9 @@ import {
   Tag,
   Trash2,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
+import { LibrarySkeleton, LibrarySyncIndicator } from './LibrarySkeleton';
+import { BlendLibrarySection } from './BlendLibrarySection';
 import { ArtworkImage } from './ArtworkImage';
 import { useMusic } from './MusicProvider';
 import { StatsView } from './StatsView';
@@ -38,7 +44,7 @@ import {
 import { cn } from '@/lib/utils';
 import { apiUrl } from '@/lib/api/base';
 
-type LibraryTab = 'playlists' | 'liked' | 'history' | 'stats' | 'saved' | 'downloads';
+type LibraryTab = 'playlists' | 'liked' | 'history' | 'stats' | 'saved' | 'downloads' | 'blend';
 type ViewLayout = 'grid' | 'list';
 
 function extractPlaylistId(input: string): string {
@@ -64,8 +70,11 @@ const SORT_OPTIONS: Array<{ id: LibraryTrackSortMode; label: string }> = [
 ];
 
 export function LibraryView() {
+  const auth=useAuth();
+  const query=useSearchParams();
   const {
     likedTracks,
+    libraryLoading,
     history,
     playlists,
     savedCollection,
@@ -81,9 +90,13 @@ export function LibraryView() {
 
   // Without internet, open straight on the downloaded songs.
   const [tab, setTab] = useState<LibraryTab>(() =>
-    typeof navigator !== 'undefined' && navigator.onLine === false ? 'downloads' : 'playlists'
+    typeof navigator !== 'undefined' && navigator.onLine === false ? 'downloads' : ['history','stats','liked','blend'].includes(query.get('tab')||'') ? query.get('tab') as LibraryTab : 'playlists'
   );
   const [viewMode, setViewMode] = useState<ViewLayout>('grid');
+  const showLoadingSkeleton = libraryLoading && (
+    (tab === 'playlists' && playlists.length === 0) ||
+    (tab === 'liked' && likedTracks.length === 0)
+  );
   const [sortMode, setSortMode] = useState<LibraryTrackSortMode>('recent');
   const [localFilter, setLocalFilter] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -147,11 +160,11 @@ export function LibraryView() {
     return filtered;
   }, [history, localFilter, sortMode]);
 
-  const handleCreatePlaylist = (e: React.FormEvent) => {
+  const handleCreatePlaylist = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPlaylistName.trim()) return;
-    createPlaylist(newPlaylistName.trim());
-    setNewPlaylistName('');
+    const saved = await createPlaylist(newPlaylistName.trim());
+    if (saved) setNewPlaylistName('');
   };
 
   const handleImportYtmPlaylist = async (e: React.FormEvent) => {
@@ -169,12 +182,12 @@ export function LibraryView() {
         tracks?: Parameters<typeof createPlaylist>[2];
       };
       if (data.tracks && data.tracks.length > 0) {
-        createPlaylist(
+        const saved = await createPlaylist(
           data.title || `Imported (${pid.slice(0, 8)})`,
           'Imported from YouTube Music',
           data.tracks
         );
-        setImportInput('');
+        if (saved) setImportInput('');
       } else {
         showToast('No tracks found in that YouTube Music playlist');
       }
@@ -195,15 +208,19 @@ export function LibraryView() {
 
   return (
     <div data-testid="library-view" className="space-y-6 pb-36">
+      <PartyEntry />
+      <CollaborativePlaylists key={auth.userId || "guest"} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white">
             Library
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          {showLoadingSkeleton ? (
+            <div className="library-skeleton mt-2" aria-hidden="true"><div className="skeleton-block h-3.5 w-48 max-w-full rounded-full" /></div>
+          ) : <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             {playlists.length} playlists · {likedTracks.length} liked · {history.length} played
-          </p>
+          </p>}
         </div>
 
         {/* Expressive 6-Tab Switcher */}
@@ -215,6 +232,7 @@ export function LibraryView() {
           {(
             [
               { id: 'playlists', label: 'Playlists', icon: ListMusic },
+              { id: 'blend', label: 'Blend', icon: Shuffle },
               { id: 'liked', label: 'Liked', icon: Heart },
               { id: 'history', label: 'History', icon: Clock },
               { id: 'stats', label: 'Stats', icon: BarChart3 },
@@ -247,14 +265,19 @@ export function LibraryView() {
         </div>
       </div>
 
+      {libraryLoading && !showLoadingSkeleton && tab !== 'blend' && <LibrarySyncIndicator />}
       {/* Stats & Year-in-Music Recap Tab */}
       {tab === 'stats' && <StatsView />}
+      {tab === 'blend' && <BlendLibrarySection />}
 
       {/* Downloads: Lagu Tersimpan Offline */}
       {tab === 'downloads' && <OfflineDownloadsSection />}
 
+      {showLoadingSkeleton ? (
+        <LibrarySkeleton layout={tab === 'liked' ? 'list' : viewMode} />
+      ) : <>
       {/* Local Filter + Sort + View Toggle Bar (for Playlists / Liked / History / Saved) */}
-      {tab !== 'stats' && (
+      {tab !== 'stats' && tab !== 'blend' && (
         <div className="flex flex-row items-center justify-between gap-2">
           <div className="relative flex-1 min-w-0 sm:max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -427,7 +450,7 @@ export function LibraryView() {
                 className="h-10 px-4 rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
-                <span>Create</span>
+                <span>Buat playlist</span>
               </button>
             </form>
 
@@ -500,7 +523,7 @@ export function LibraryView() {
           {filteredPlaylists.length === 0 ? (
             <div className="rounded-[28px] metro-surface p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               {playlists.length === 0
-                ? 'No playlists yet. Create one above to start organizing your tracks.'
+                ? 'Belum ada playlist. Gunakan tombol Buat playlist di atas untuk memulai.'
                 : 'No playlists match your current filter or tag.'}
             </div>
           ) : viewMode === 'grid' ? (
@@ -944,6 +967,7 @@ export function LibraryView() {
           )}
         </div>
       )}
+      </>}
     </div>
   );
 }
