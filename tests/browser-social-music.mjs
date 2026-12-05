@@ -413,6 +413,8 @@ try {
     await page.keyboard.press("Escape");
     await page.goto(base + "/");
     await page.locator(".home-shortcuts").waitFor();
+    // Saved shortcuts may load before the catalogue-backed Wrapped skeleton settles.
+    await page.locator(".home-story-cards>a").nth(2).waitFor();
     assert.equal(await page.locator(".home-story-cards>a").count(), 3);
     assert.equal(await page.locator(".home-recent-list>div").count(), 3);
     assert.equal(
@@ -432,7 +434,7 @@ try {
       .getByRole("button", { name: "Buka lagu yang disukai", exact: true })
       .click();
     await page
-      .getByRole("heading", { name: /Liked Songs/ })
+      .getByRole("heading", { name: "Disukai", exact: true })
       .waitFor({ timeout: 8000 })
       .catch(async (e) => {
         console.error(page.url(), await page.locator("main").innerText());

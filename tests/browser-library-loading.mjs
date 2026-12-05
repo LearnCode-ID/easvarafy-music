@@ -53,6 +53,16 @@ try {
           ),
         { token, user, exp }
       );
+      // Owner web fixture; skip the unrelated first-week Wrapped welcome.
+      await context.addInitScript((userId) => {
+        const month = new Date()
+          .toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })
+          .slice(0, 7);
+        localStorage.setItem(
+          `easvarafy:wrapped:welcome:v1:${userId}:${month}`,
+          "seen"
+        );
+      }, A);
       let release, releaseBlend, libraryRequested;
       const cloudRequested = new Promise((resolve) => {
         libraryRequested = resolve;
@@ -86,7 +96,7 @@ try {
               {
                 ...user,
                 name: "Listener",
-                role: "user",
+                role: "admin",
                 is_banned: false,
                 avatar_url: null,
               },

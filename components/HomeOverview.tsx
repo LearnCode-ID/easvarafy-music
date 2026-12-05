@@ -1,24 +1,32 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "./auth/AuthProvider";
 import { useMusic } from "./MusicProvider";
-import { ProfileAvatar } from "./ProfileAvatar";
+import { HomeScrollRail } from "./HomeScrollRail";
 import { ArtworkImage } from "./ArtworkImage";
 import { PlaylistArtwork } from "./PlaylistArtwork";
 import { TrackContextMenu } from "./TrackContextMenu";
 import { Heart, Radio } from "./icons";
 import { wrappedMonth } from "@/lib/wrapped/model";
 import type { Track } from "@/lib/metrolist/types";
-export function HomeOverview({ tracks }: { tracks: Track[] }) {
-  const auth = useAuth();
+export function HomeOverview({
+  tracks,
+  loading = false,
+  catalogError = false,
+  onRetry,
+}: {
+  tracks: Track[];
+  loading?: boolean;
+  catalogError?: boolean;
+  onRetry?: () => void;
+}) {
   const router = useRouter();
   const {
     playlists,
     likedTracks,
     history,
     playTrack,
-    setActiveTab,
+    libraryLoading,
     openDetail,
   } = useMusic();
   const recent = [...history]
@@ -33,62 +41,98 @@ export function HomeOverview({ tracks }: { tracks: Track[] }) {
     .slice(0, Math.max(0, 7 - tiles.length));
   return (
     <>
-      <div className="home-ref-chips" aria-label="Pilihan beranda">
-        <button
-          className="home-avatar"
-          onClick={() => setActiveTab("profile")}
-          aria-label="Buka Profil"
-        >
-          <ProfileAvatar
-            reference={auth.profile?.avatar_url || null}
-            name={auth.profile?.name || "Profil"}
-            className="w-full h-full rounded-full"
-          />
-        </button>
-        <span aria-current="page">Semua</span>
+      <HomeScrollRail
+        className="home-ref-chips"
+        label="Pilihan beranda, geser untuk melihat lainnya"
+      >
+        <Link href="/" aria-current="page">
+          Semua
+        </Link>
         <Link href="/wrapped">Wrapped</Link>
         <a href="#home-music">Musik</a>
         <Link href="/party">
           Dengar Bersama <b className="feature-new">NEW</b>
         </Link>
-      </div>
+      </HomeScrollRail>
       <p className="home-ref-tagline">
         Musik pilihan, untuk setiap sisi harimu.
       </p>
-      <div className="home-shortcuts" aria-label="Pintasan musik">
-        <button
-          onClick={() => router.push("/library?tab=liked")}
-          aria-label="Buka lagu yang disukai"
-        >
-          <span className="home-liked-art">
-            <Heart size={25} />
-          </span>
-          <strong>
-            Lagu yang Disukai<small>{likedTracks.length} lagu</small>
-          </strong>
-        </button>
-        {tiles.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => openDetail({ kind: "user-playlist", id: p.id })}
+      {loading || (libraryLoading && !tiles.length && !likedTracks.length) ? (
+        <HomeShortcutSkeleton />
+      ) : (
+        <>
+          <div
+            className="home-shortcuts"
+            role="group"
+            aria-label="Pintasan musik"
           >
-            <span className="home-shortcut-art">
-              <PlaylistArtwork playlist={p} />
-            </span>
-            <strong>{p.name}</strong>
-          </button>
-        ))}
-        {fillers.map((t) => (
-          <button key={t.videoId} onClick={() => playTrack(t, tracks)}>
-            <ArtworkImage
-              src={t.thumbnail}
-              alt=""
-              className="home-shortcut-art"
-            />
-            <strong>{t.title}</strong>
-          </button>
-        ))}
-      </div>
+            <button
+              type="button"
+              onClick={() => router.push("/library?tab=liked")}
+              aria-label="Buka lagu yang disukai"
+            >
+              <span className="home-liked-art">
+                <Heart size={25} aria-hidden="true" />
+              </span>
+              <span className="home-shortcut-copy">
+                <strong title="Lagu yang Disukai">Lagu yang Disukai</strong>
+                <small>{likedTracks.length} lagu</small>
+              </span>
+            </button>
+            {tiles.map((p) => (
+              <button
+                type="button"
+                key={p.id}
+                onClick={() => openDetail({ kind: "user-playlist", id: p.id })}
+              >
+                <span className="home-shortcut-art">
+                  <PlaylistArtwork playlist={p} />
+                </span>
+                <span className="home-shortcut-copy">
+                  <strong title={p.name}>{p.name}</strong>
+                  <small>{p.tracks.length} lagu</small>
+                </span>
+              </button>
+            ))}
+            {fillers.map((t) => (
+              <button
+                type="button"
+                key={t.videoId}
+                onClick={() => playTrack(t, tracks)}
+              >
+                <ArtworkImage
+                  src={t.thumbnail}
+                  alt=""
+                  className="home-shortcut-art"
+                />
+                <span className="home-shortcut-copy">
+                  <strong title={t.title}>{t.title}</strong>
+                  <small title={t.artist}>{t.artist}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          {!tiles.length && !fillers.length && !likedTracks.length && (
+            <p className="home-overview-message" role="status">
+              Belum ada pintasan musik. Playlist dan lagu yang kamu putar akan
+              tampil di sini. <Link href="/search">Cari musik</Link>
+            </p>
+          )}
+        </>
+      )}
+      {catalogError && (
+        <div className="home-overview-message home-overview-error" role="alert">
+          <p>
+            Musik beranda belum dapat dimuat. Koleksi dan Wrapped tetap bisa
+            dibuka.
+          </p>
+          {onRetry && (
+            <button type="button" onClick={onRetry}>
+              Coba lagi
+            </button>
+          )}
+        </div>
+      )}
       <section className="home-wrapped-shelf" aria-label="Wrapped bulananmu">
         <header>
           <span className="home-wrapped-mark">W</span>
@@ -97,36 +141,46 @@ export function HomeOverview({ tracks }: { tracks: Track[] }) {
             <h2>Wrapped {wrappedMonth(new Date(), true).label}</h2>
           </div>
         </header>
-        <div className="home-story-cards">
-          <Link href="/wrapped">
-            <div className="home-story-art story-violet">
-              <small>EASVARAFY / WRAPPED</small>
-              <strong>Story-mu</strong>
-              <span>Putar kembali ceritamu ↗</span>
-            </div>
-            <p>Lihat sorotan Wrapped bulananmu.</p>
-          </Link>
-          <Link href="/wrapped?story=1">
-            <div className="home-story-art story-peach">
-              <small>SETIAP PUTARAN PUNYA CERITA</small>
-              <strong>
-                Lagu
-                <br />
-                teratasmu
-              </strong>
-              <span>{wrappedMonth(new Date(), true).label}</span>
-            </div>
-            <p>Lagu dan artis dari aktivitas yang tercatat.</p>
-          </Link>
-          <Link href="/wrapped?archive=1">
-            <div className="home-story-art story-mint">
-              <small>SIMPAN SETIAP BAB</small>
-              <strong>Arsip-mu</strong>
-              <span>Dari bulan ke bulan ↗</span>
-            </div>
-            <p>Buka kembali perjalanan musikmu.</p>
-          </Link>
-        </div>
+        {loading ? (
+          <HomeWrappedSkeleton />
+        ) : (
+          <HomeScrollRail
+            className="home-story-cards"
+            label="Kartu Wrapped, geser untuk melihat lainnya"
+            pages={["Story-mu", "Lagu teratasmu", "Arsip-mu"]}
+          >
+            <Link href="/wrapped">
+              <div className="home-story-art story-violet">
+                <small>EASVARAFY / WRAPPED</small>
+                <strong>Story-mu</strong>
+                <span className="home-story-cta">
+                  Putar kembali ceritamu <span aria-hidden="true">↗</span>
+                </span>
+              </div>
+              <p>Lihat sorotan Wrapped bulananmu.</p>
+            </Link>
+            <Link href="/wrapped?story=1">
+              <div className="home-story-art story-peach">
+                <small>SETIAP PUTARAN PUNYA CERITA</small>
+                <strong>
+                  Lagu
+                  <br />
+                  teratasmu
+                </strong>
+                <span>{wrappedMonth(new Date(), true).label}</span>
+              </div>
+              <p>Lagu dan artis dari aktivitas yang tercatat.</p>
+            </Link>
+            <Link href="/wrapped?archive=1">
+              <div className="home-story-art story-mint">
+                <small>SIMPAN SETIAP BAB</small>
+                <strong>Arsip-mu</strong>
+                <span>Dari bulan ke bulan ↗</span>
+              </div>
+              <p>Buka kembali perjalanan musikmu.</p>
+            </Link>
+          </HomeScrollRail>
+        )}
       </section>
       {!!frequent.length && (
         <section className="home-recent-list">
@@ -193,5 +247,36 @@ export function HomeOverview({ tracks }: { tracks: Track[] }) {
         </span>
       </Link>
     </>
+  );
+}
+
+function HomeShortcutSkeleton() {
+  return (
+    <div role="status" aria-label="Memuat pintasan musik" aria-busy="true">
+      <span className="sr-only">Memuat pintasan musik…</span>
+      <div
+        className="home-shortcuts home-shortcuts-skeleton"
+        aria-hidden="true"
+      >
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="skeleton-block" />
+        ))}
+      </div>
+    </div>
+  );
+}
+function HomeWrappedSkeleton() {
+  return (
+    <div role="status" aria-label="Memuat kartu Wrapped" aria-busy="true">
+      <span className="sr-only">Menyiapkan kartu Wrapped…</span>
+      <div className="home-story-skeleton" aria-hidden="true">
+        {[0, 1].map((i) => (
+          <div key={i}>
+            <div className="skeleton-block home-story-art" />
+            <div className="skeleton-block h-10 mt-3 rounded-lg" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
