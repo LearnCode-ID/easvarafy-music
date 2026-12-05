@@ -63,7 +63,7 @@ export function MobileTopBar() {
             setActiveTab('home');
             openDetail(null);
           }}
-          className="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
+          className="min-h-[44px] text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
         >
           Easvarafy
         </button>
@@ -83,26 +83,27 @@ export function MobileTopBar() {
           aria-label="Top Pendengar Bulan Ini"
           title="Top Pendengar Bulan Ini"
           className={cn(
-            'min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full transition-colors',
+            'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
             activeTab === 'listeners'
               ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
               : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
           )}
         >
-          <Trophy className="w-5 h-5" />
+          <Trophy className="w-5 h-5" aria-hidden="true" />
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
-          aria-label="Open settings"
+          aria-label="Pengaturan"
+          title="Pengaturan"
           className={cn(
-            'min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full transition-colors',
+            'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
             activeTab === 'settings'
               ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
               : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
           )}
         >
-          <Settings className="w-5 h-5" />
+          <Settings className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
     </header>
