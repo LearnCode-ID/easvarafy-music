@@ -196,6 +196,17 @@ try {
         json: { latestVersion: "1.1.0", latestBuild: 34, forceUpdate: false },
       })
     );
+    // Nav restructure: the mobile top bar is empty, so the leaderboard and
+    // settings actions live in Home's section heading — assert them there.
+    if (width < 1024) {
+      await page.goto(base, { waitUntil: "networkidle" });
+      for (const label of ["Top Pendengar Bulan Ini", "Pengaturan"]) {
+        const b = page.getByRole("button", { name: label, exact: true });
+        assert.ok(await b.getAttribute("title"));
+        const r = await b.boundingBox();
+        assert.ok(r.width >= 44 && r.height >= 44, `${label} 44px target`);
+      }
+    }
     await page.goto(`${base}/library?tab=blend`, { waitUntil: "networkidle" });
     const hub = page.locator(".blend-hub");
     await hub.getByRole("heading", { name: "Blend bersama teman" }).waitFor();
@@ -338,17 +349,19 @@ try {
       const r = await button.boundingBox();
       assert.ok(r.width >= 44 && r.height >= 44, "44px button targets");
     }
+    // Desktop keeps its sidebar entries visible here; the mobile equivalents
+    // were asserted on Home before the blend hub loaded.
     for (const label of width < 1024
-      ? ["Top Pendengar Bulan Ini", "Pengaturan"]
+      ? []
       : ["Top Pendengar", "Pengaturan"]) {
       const b = page.getByRole("button", { name: label, exact: true });
       assert.ok(await b.getAttribute("title"));
       const r = await b.boundingBox();
       assert.ok(r.width >= 44 && r.height >= 44);
     }
-    const bell = page.getByTestId(
-      `notification-bell-${width < 1024 ? "mobile" : "sidebar"}`
-    );
+    const bell = width < 1024
+      ? page.locator('[data-testid^="notification-bell-dock"]').first()
+      : page.getByTestId("notification-bell-sidebar");
     await page.waitForFunction(() =>
       [...document.querySelectorAll("[data-testid^=notification-bell]")].some(
         (e) => e.getAttribute("aria-label")?.includes("2 notifikasi baru")

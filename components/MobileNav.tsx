@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDesktopLayout } from '@/lib/ui/useDesktopLayout';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Bell,
   Home,
   Library,
   Loader2,
@@ -12,9 +13,7 @@ import {
   PictureInPicture2,
   Play,
   Search,
-  Settings,
   SkipForward,
-  Trophy,
   UserRound,
 } from '@/components/icons';
 import { ArtworkImage } from './ArtworkImage';
@@ -28,12 +27,13 @@ import type { NavTab } from '@/lib/metrolist/types';
 import { cn } from '@/lib/utils';
 
 const MOBILE_TABS: Array<{
-  id: NavTab;
+  id: NavTab | 'notifications';
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'search', label: 'Search', icon: Search },
+  { id: 'notifications', label: 'Notifikasi', icon: Bell },
   { id: 'library', label: 'Library', icon: Library },
   { id: 'profile', label: 'Profil', icon: UserRound },
 ];
@@ -52,61 +52,14 @@ interface DragLensState {
 }
 
 export function MobileTopBar() {
-  const { setActiveTab, activeTab, openDetail } = useMusic();
-
+  // Intentionally empty: brand text, bell, trophy, and settings all moved out
+  // (Notifikasi → bottom dock; trophy/settings → HomeView header). The element
+  // stays as the glass backdrop + height spacer for the top Dynamic Island.
   return (
-    <header className="glass-topbar lg:hidden sticky top-0 z-30 h-[calc(52px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-3 flex items-center justify-between">
-      <div className="flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('home');
-            openDetail(null);
-          }}
-          className="min-h-[44px] text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
-        >
-          Easvarafy
-        </button>
-        {/* Left of the center slot: never covered by the Dynamic Island pill */}
-        <NotificationBell variant="mobile" />
-      </div>
-
-      {/* Center slot intentionally stays open for the top-center Dynamic Island */}
-
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => {
-            openDetail(null);
-            setActiveTab('listeners');
-          }}
-          aria-label="Top Pendengar Bulan Ini"
-          title="Top Pendengar Bulan Ini"
-          className={cn(
-            'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
-            activeTab === 'listeners'
-              ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
-          )}
-        >
-          <Trophy className="w-5 h-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('settings')}
-          aria-label="Pengaturan"
-          title="Pengaturan"
-          className={cn(
-            'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
-            activeTab === 'settings'
-              ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
-          )}
-        >
-          <Settings className="w-5 h-5" aria-hidden="true" />
-        </button>
-      </div>
-    </header>
+    <header
+      aria-hidden="true"
+      className="glass-topbar lg:hidden sticky top-0 z-30 h-[calc(52px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-3"
+    />
   );
 }
 
@@ -243,7 +196,9 @@ export function MobileBottomTabs() {
     activeTabIndex >= 0 ? MOBILE_TABS[activeTabIndex] : MOBILE_TABS[0];
   const ActiveTabIcon = activeTab === 'search' ? Home : activeTabSpec.icon;
 
-  const handleSelectTab = (tabId: NavTab) => {
+  const handleSelectTab = (tabId: NavTab | 'notifications') => {
+    // The Notifikasi cell is not a tab: NotificationBell owns its click.
+    if (tabId === 'notifications') return;
     compactRef.current = false;
     setIsScrolledCompact(false);
     openDetail(null);
@@ -325,7 +280,7 @@ export function MobileBottomTabs() {
     }
 
     const targetTab = MOBILE_TABS[finalIdx];
-    if (targetTab) {
+    if (targetTab && targetTab.id !== 'notifications') {
       handleSelectTab(targetTab.id);
     }
   };
@@ -431,8 +386,13 @@ export function MobileBottomTabs() {
           aria-label="Mobile navigation"
           className="glass-nav glass-surface max-w-md mx-auto"
         >
-          <div className="max-w-md mx-auto h-[64px] grid grid-cols-4 items-center px-2">
+          <div className="max-w-md mx-auto h-[64px] grid grid-cols-5 items-center px-2">
             {MOBILE_TABS.map((tab) => {
+              // Notifikasi is a pseudo-tab: the bell renders its own cell and
+              // must never carry aria-current or the active-tab styling.
+              if (tab.id === 'notifications') {
+                return <NotificationBell key="notifications" variant="dock" />;
+              }
               const Icon = tab.icon;
               const isActive = activeTab === tab.id && !detailTarget;
               return (
@@ -738,7 +698,7 @@ export function MobileBottomTabs() {
                 onPointerMove={handleNavPointerMove}
                 onPointerUp={handleNavPointerUp}
                 onPointerCancel={handleNavPointerCancel}
-                className="relative h-[62px] rounded-full p-1.5 grid grid-cols-4 items-center gap-0.5 touch-none select-none overflow-visible cursor-grab active:cursor-grabbing"
+                className="relative h-[62px] rounded-full p-1.5 grid grid-cols-5 items-center gap-0.5 touch-none select-none overflow-visible cursor-grab active:cursor-grabbing"
               >
                 {/* Dedicated SVG Refraction Backdrop Layer (sibling of tabs & droplet so overflow-visible droplet never clips) */}
                 <LiquidGlassBackdropLayer
@@ -779,6 +739,17 @@ export function MobileBottomTabs() {
                 </AnimatePresence>
 
                 {MOBILE_TABS.map((tab, idx) => {
+                  // Notifikasi is a pseudo-tab: the bell renders its own cell
+                  // (no lens, no aria-current) and ignores drag-release taps.
+                  if (tab.id === 'notifications') {
+                    return (
+                      <NotificationBell
+                        key="notifications"
+                        variant="dock-liquid"
+                        guard={() => !suppressNextClickRef.current}
+                      />
+                    );
+                  }
                   const Icon = tab.icon;
                   const isHighlighted = highlightedIdx === idx;
                   const showRestingLens =

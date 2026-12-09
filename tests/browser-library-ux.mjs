@@ -32,6 +32,9 @@ try {
       viewport: { width, height: 860 },
       colorScheme: theme,
       reducedMotion: width === 360 ? "reduce" : "no-preference",
+      // The offline service worker would fetch artwork outside Playwright's
+      // route interception; block it so fixture art routes stay deterministic.
+      serviceWorkers: "block",
     });
     const exp = Math.floor(Date.now() / 1000) + 3600;
     const user = {

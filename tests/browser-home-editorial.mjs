@@ -167,7 +167,10 @@ try {
         ['Library', '/library', () => page.getByTestId('library-view')],
         ['Explore', '/explore', () => page.getByTestId('explore-charts-view')],
       ];
-      for (const [label, path, view] of destinations) {
+      // Explore was removed from both navs, so the click loop only walks
+      // Search + Library; /explore itself stays covered by the direct-load
+      // loop below (route + ChartsView still exist).
+      for (const [label, path, view] of destinations.slice(0, 2)) {
         await nav.getByRole('button', { name: label, exact: true }).click();
         await page.waitForURL(`${base}${path}`);
         await view().waitFor();
@@ -175,11 +178,11 @@ try {
         await page.getByRole('button', { name: 'Open Now Playing for Fixture song 0', exact: true }).waitFor();
       }
       await page.goBack();
+      await page.waitForURL(`${base}/search`);
+      await page.getByRole('textbox', { name: 'Search YouTube Music' }).waitFor();
+      await page.goForward();
       await page.waitForURL(`${base}/library`);
       await page.getByTestId('library-view').waitFor();
-      await page.goForward();
-      await page.waitForURL(`${base}/explore`);
-      await page.getByTestId('explore-charts-view').waitFor();
       for (const [, path, view] of destinations) {
         await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
         await view().waitFor();

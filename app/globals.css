@@ -591,6 +591,35 @@
 .blend-share-option svg { width: 23px; height: 23px; color: var(--m3-primary); }
 .blend-share-option:disabled { opacity: .45; }
 .blend-share-option:focus-visible, .blend-hub button:focus-visible { outline: 2px solid var(--m3-primary); outline-offset: 3px; }
+/* Blend hub: action hierarchy, consent row, paste field, and readable (non-faded) disabled states. */
+.blend-hub-divider { border: 0; border-top: 1px solid color-mix(in srgb, var(--m3-on-surface) 15%, transparent); margin: 2px 0; }
+.blend-hub-flow-title { font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--m3-on-surface); }
+.blend-consent { border: 1px solid color-mix(in srgb, var(--m3-on-surface) 12%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--m3-surface) 60%, transparent); padding: 6px 12px 2px; }
+.blend-consent-row { display: flex; align-items: flex-start; gap: 6px; min-height: 44px; padding: 4px 0; cursor: pointer; }
+.blend-consent-check { display: flex; align-items: flex-start; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; margin: -4px -6px -4px -8px; }
+.blend-consent-check input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--m3-primary); cursor: pointer; }
+.blend-consent-body { min-width: 0; padding-top: 2px; }
+.blend-consent-lead { display: block; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--m3-on-surface); }
+.blend-consent-points { display: block; margin-top: 6px; }
+.blend-consent-point { display: block; font-size: 13.5px; line-height: 1.55; color: var(--m3-on-surface); margin-top: 4px; }
+.blend-consent-point::before { content: "• "; color: var(--m3-primary); font-weight: 700; }
+.blend-consent-footer { display: flex; justify-content: flex-start; margin-top: 2px; }
+.blend-consent-more { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: none; font-size: 13.5px; font-weight: 600; color: var(--m3-primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.blend-code-field { position: relative; }
+.blend-code-input { min-height: 48px; padding-right: 5.75rem; }
+.blend-code-paste { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--m3-on-surface) 8%, transparent); color: var(--m3-on-surface); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.blend-code-paste:hover { background: color-mix(in srgb, var(--m3-on-surface) 14%, transparent); }
+.blend-button-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; padding: .7rem 1.25rem; border-radius: 999px; background: var(--m3-primary); color: var(--m3-on-primary); border: 1px solid transparent; font-size: .9375rem; font-weight: 700; cursor: pointer; }
+.blend-button-primary:hover { filter: brightness(1.08); }
+.blend-button-primary:active { filter: brightness(.95); }
+.blend-button-primary:disabled { background: var(--m3-surface-high); color: #475569; border-color: color-mix(in srgb, var(--m3-on-surface) 20%, transparent); cursor: not-allowed; filter: none; }
+.dark .blend-button-primary:disabled { color: #94a3b8; }
+.blend-button-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; padding: .7rem 1.25rem; border-radius: 999px; background: transparent; color: var(--m3-primary); border: 1.5px solid var(--m3-primary); font-size: .9375rem; font-weight: 700; cursor: pointer; }
+.blend-button-secondary:hover { background: var(--m3-primary-soft); }
+.blend-button-secondary:disabled { color: #475569; border-color: color-mix(in srgb, var(--m3-on-surface) 30%, transparent); background: transparent; cursor: not-allowed; }
+.dark .blend-button-secondary:disabled { color: #94a3b8; }
+.blend-form-error { font-size: 13.5px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, #ef4444 35%, transparent); background: color-mix(in srgb, #ef4444 10%, var(--m3-surface)); color: #b91c1c; }
+.dark .blend-form-error { color: #fca5a5; background: color-mix(in srgb, #ef4444 16%, var(--m3-surface)); }
 .blend-hub-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface)), var(--m3-surface)); overflow: hidden; }
 .blend-hub-cover { max-width: 200px; margin: 0 auto 24px; }
 .blend-list-card { border: 1px solid color-mix(in srgb, var(--m3-on-surface) 9%, transparent); }

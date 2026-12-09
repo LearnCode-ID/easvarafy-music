@@ -15,26 +15,118 @@ import {
 import { categoryMeta, formatRelativeTime, type InboxItem } from '@/lib/notifications/shared';
 import { useBackHandler } from '@/lib/native/backButton';
 
-/** Bell icon with unread badge + inbox panel of past broadcasts. */
-export function NotificationBell({ variant = 'mobile' }: { variant?: 'mobile' | 'sidebar' }) {
+/**
+ * Bell icon with unread badge + inbox panel of past broadcasts.
+ *
+ * `variant`:
+ *  - `mobile` / `sidebar` — icon-only trigger (top bar / desktop brand row).
+ *  - `dock` — full bottom-nav cell (pill + "Notifikasi" label), glass dock.
+ *  - `dock-liquid` — full liquid-dock cell (icon over label), iOS-style.
+ * `guard` lets the liquid dock block the click while a drag just ended.
+ */
+export function NotificationBell({
+  variant = 'mobile',
+  guard,
+}: {
+  variant?: 'mobile' | 'sidebar' | 'dock' | 'dock-liquid';
+  guard?: () => boolean;
+}) {
   const { items } = useNotifications();
   const [open, setOpen] = useState(false);
   const unread = unreadCount(items);
   useBackHandler(open, () => setOpen(false));
+
+  const label = unread > 0 ? `${unread} notifikasi baru` : 'Notifikasi';
+
+  const toggle = () => {
+    if (guard && !guard()) return;
+    setOpen((v) => !v);
+    if (!open) {
+      // The inbox already lists the newest item; hide the arrival toast.
+      dismissIncoming();
+      void refreshInbox();
+    }
+  };
+
+  if (variant === 'dock' || variant === 'dock-liquid') {
+    const liquid = variant === 'dock-liquid';
+    const badge = (className: string) =>
+      unread > 0 ? (
+        <span
+          data-testid="notification-unread-badge"
+          className={cn(
+            'absolute min-w-[17px] h-[17px] px-1 rounded-full bg-[#7C5CFF] text-white text-[10px] font-bold leading-[17px] text-center ring-2 ring-[var(--m3-bg)] z-10',
+            className
+          )}
+        >
+          {unread > 9 ? '9+' : unread}
+        </span>
+      ) : null;
+
+    return (
+      <>
+        <button
+          type="button"
+          data-testid={`notification-bell-${variant}`}
+          onClick={toggle}
+          aria-label={label}
+          title={label}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          className={cn(
+            'relative h-full flex flex-col items-center justify-center whitespace-nowrap shrink-0',
+            liquid
+              ? 'gap-0.5 rounded-full transition-colors'
+              : 'gap-1 active:scale-95 transition-transform'
+          )}
+        >
+          {liquid ? (
+            <>
+              <span className="relative z-10 w-5 h-5 text-slate-900 dark:text-white dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
+                <Bell className="w-[20px] h-[20px] stroke-[1.95]" />
+                {badge('-top-1.5 -right-2.5')}
+              </span>
+              <span className="relative z-10 text-[10.5px] leading-none font-semibold tracking-tight text-slate-900 dark:text-white dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]">
+                Notifikasi
+              </span>
+            </>
+          ) : (
+            <>
+              <span
+                className={cn(
+                  'relative flex items-center justify-center w-14 h-8 rounded-full transition-colors',
+                  open
+                    ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
+                    : 'text-slate-600 dark:text-slate-300'
+                )}
+              >
+                <Bell className="w-5 h-5 stroke-[1.95]" />
+                {badge('-top-1 right-1.5')}
+              </span>
+              <span
+                className={cn(
+                  'text-[11px] leading-none tracking-tight font-medium',
+                  open
+                    ? 'text-[var(--m3-primary)]'
+                    : 'text-slate-500 dark:text-slate-400'
+                )}
+              >
+                Notifikasi
+              </span>
+            </>
+          )}
+        </button>
+        {open && <InboxPanel variant="mobile" onClose={() => setOpen(false)} />}
+      </>
+    );
+  }
 
   return (
     <>
       <button
         type="button"
         data-testid={`notification-bell-${variant}`}
-        onClick={() => {
-          setOpen((v) => !v);
-          if (!open) {
-            // The inbox already lists the newest item; hide the arrival toast.
-            dismissIncoming();
-            void refreshInbox();
-          }
-        }}
+        onClick={toggle}
         aria-label={unread > 0 ? `Notifikasi, ${unread} notifikasi baru, belum dibaca` : 'Notifikasi'}
         title={unread > 0 ? `${unread} notifikasi baru (belum dibaca)` : 'Notifikasi: semua sudah dibaca'}
         aria-expanded={open}

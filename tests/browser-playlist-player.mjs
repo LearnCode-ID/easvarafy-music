@@ -284,7 +284,10 @@ try {
       const response = await route.fetch();
       if (
         route.request().url().endsWith(".js") &&
-        (await response.text()).includes("function NowPlayingSheet(")
+        // Dev builds keep the original function name; production/turbopack
+        // emits the export-registry form in the same lazy chunk.
+        ((await response.text()).includes("function NowPlayingSheet(") ||
+          (await response.text()).includes('e.s(["NowPlayingSheet"'))
       ) {
         chunkRequested = true;
         markChunkRequested();
@@ -361,7 +364,7 @@ try {
         ? page.getByRole("navigation", { name: "Mobile navigation" })
         : page.locator(".glass-sidebar");
     await nav.getByRole("button", { name: "Library", exact: true }).click();
-    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Pustaka", exact: true }).waitFor();
     await page
       .locator("main")
       .getByText("Playlist nyata uji", { exact: true })
@@ -876,7 +879,7 @@ try {
     const persistedCover = playlist.cover_url;
     await page.reload({ waitUntil: "networkidle" });
     await nav.getByRole("button", { name: "Library", exact: true }).click();
-    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Pustaka", exact: true }).waitFor();
     await page
       .locator("main")
       .getByText(playlist.name, { exact: true })
@@ -917,7 +920,7 @@ try {
       await page.reload({ waitUntil: "networkidle" });
       await nav.getByRole("button", { name: "Library", exact: true }).click();
       await page
-        .getByRole("heading", { name: "Library", exact: true })
+        .getByRole("heading", { name: "Pustaka", exact: true })
         .waitFor();
       await page
         .locator("main")
