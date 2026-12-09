@@ -718,23 +718,28 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const libraryBusyRef = useRef(false);
   const libraryRequestRef = useRef(0);
   const previousLibraryAccountRef = useRef<string | null>(null);
+  // True once cloud data for the current account is on screen. Background
+  // syncs (30s interval / focus / online) refresh silently instead of
+  // flashing the sync indicator over existing content.
+  const libraryLoadedRef = useRef(false);
   const reloadLibrary = useCallback(async () => {
     const uid = userId;
     if (!uid || libraryBusyRef.current) return;
     const request = ++libraryRequestRef.current;
-    setLibraryLoading(true);
+    if (!libraryLoadedRef.current) setLibraryLoading(true);
     const cloud = await fetchOwnCloudLibrary(uid);
     if (userIdRef.current !== uid || request !== libraryRequestRef.current)
       return;
-    setLibraryLoading(false);
-    if (!cloud.ok) {
-      setLibraryError(
-        "Library belum tersinkron. Periksa koneksi dan coba lagi."
-      );
-      return;
-    }
-    setLibraryError(null);
-    setPlaylists(cloud.playlists);
+  setLibraryLoading(false);
+  if (!cloud.ok) {
+    setLibraryError(
+      "Library belum tersinkron. Periksa koneksi dan coba lagi."
+    );
+    return;
+  }
+  setLibraryError(null);
+  libraryLoadedRef.current = true;
+  setPlaylists(cloud.playlists);
     setLikedTracks(cloud.likedTracks);
     setLibraryOwner(uid);
   }, [userId]);
@@ -762,6 +767,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       }
       libraryRequestRef.current++;
       setLibraryLoading(false);
+      libraryLoadedRef.current = false;
       const device = loadAccountDeviceState(userId);
       setPlaylists([]);
       setLikedTracks([]);

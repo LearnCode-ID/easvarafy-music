@@ -181,8 +181,18 @@ try {
       gate = new Promise((resolve) => {
         release = resolve;
       });
+      // Background sync (focus) must stay silent: the refresh request fires
+      // and content is preserved, but no sync pill/skeleton flashes on top.
+      const bgCloudRequest = page.waitForEvent("request", {
+        predicate: (request) => request.url().includes("/user_playlists"),
+      });
       await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-      await page.getByTestId("library-sync-indicator").waitFor();
+      await bgCloudRequest;
+      assert.equal(
+        await page.getByTestId("library-sync-indicator").count(),
+        0,
+        "background sync shows no indicator"
+      );
       assert.ok(
         await page
           .getByTestId("library-view")
@@ -193,8 +203,11 @@ try {
       assert.equal(await skeleton.count(), 0);
       release();
       await page
-        .getByTestId("library-sync-indicator")
-        .waitFor({ state: "hidden" });
+        .getByTestId("library-view")
+        .getByText("Playlist tersimpan", { exact: true })
+        .waitFor();
+      assert.equal(await page.getByTestId("library-sync-indicator").count(), 0);
+      assert.equal(await skeleton.count(), 0);
       await page.getByTestId("library-tab-blend").click();
       await page
         .getByRole("status", { name: "Memuat Blend", exact: true })
