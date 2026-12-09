@@ -779,14 +779,24 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       setPlaylistPickerTrack(null);
       void reloadLibrary();
     });
+    // Coalesce resume bursts (focus + online arrive together when the app
+    // returns to the foreground) into one silent sync ~0.5s later instead of
+    // firing duplicate library requests back-to-back.
+    let refreshTimer: number | null = null;
     const refresh = () => {
-      if (document.visibilityState === "visible") void reloadLibrary();
+      if (document.visibilityState !== "visible") return;
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = null;
+        void reloadLibrary();
+      }, 500);
     };
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
     const timer = window.setInterval(refresh, 30000);
     return () => {
       active = false;
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh);
       clearInterval(timer);

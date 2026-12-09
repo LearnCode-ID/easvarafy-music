@@ -34,6 +34,9 @@ function BlendLibraryContent() {
   const [codeError, setCodeError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
+  // First load shows the skeleton; the 30s/focus refreshes below update the
+  // rows in place without flashing the sync indicator again.
+  const loadedRef = useRef(false);
   const ids = useId();
   const createHint = `${ids}-create-hint`;
   const joinHint = `${ids}-join-hint`;
@@ -45,10 +48,11 @@ function BlendLibraryContent() {
   const [consent, setConsent] = useState(false);
   const load = useCallback(async () => {
     if (!userId) return;
-    setLoading(true);
+    if (!loadedRef.current) setLoading(true);
     try {
       setRows(await fetchBlends());
       setError("");
+      loadedRef.current = true;
     } catch (e) {
       setRows([]);
       setError(e instanceof Error ? e.message : "Gagal memuat Blend.");

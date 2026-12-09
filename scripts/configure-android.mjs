@@ -428,6 +428,14 @@ public class MainActivity extends BridgeActivity {
             WebView webView = this.bridge.getWebView();
             WebSettings settings = webView.getSettings();
             settings.setMediaPlaybackRequiresUserGesture(false);
+            // App-like WebView behaviour: a dark surface so refreshes never
+            // flash white over the UI, no overscroll glow/bounce at the scroll
+            // edges, and no pinch zoom (there is no browser chrome).
+            webView.setBackgroundColor(Color.parseColor("#111216"));
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            settings.setSupportZoom(false);
+            settings.setBuiltInZoomControls(false);
+            settings.setDisplayZoomControls(false);
         }
         showNativeGifSplash();
         setupOfflineSupport();
