@@ -1,10 +1,12 @@
 package com.easvarafy.app;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.AssetManager;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -75,6 +77,31 @@ public class OfflineWebViewClient extends BridgeWebViewClient {
     /** Loads the bundled (offline) app on the next navigation. */
     public void forceOfflineNextLoad() {
         forceOfflineOnce = true;
+    }
+
+    /**
+     * The system killed Chromium's renderer (usually memory pressure).
+     * Returning true tells Android not to crash the app; the activity is
+     * recreated instead, so the page refreshes itself while
+     * MediaPlaybackService keeps audio running. Capacitor tears down the dead
+     * WebView from its own onDetachedFromWindow hook during that teardown.
+     */
+    @Override
+    public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        super.onRenderProcessGone(view, detail); // notify any WebViewListeners
+        try {
+            Activity activity = bridge.getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                        activity.recreate();
+                    }
+                });
+            }
+        } catch (Exception ignored) {
+            // Returning true below still avoids the system crash dialog.
+        }
+        return true;
     }
 
     @Override

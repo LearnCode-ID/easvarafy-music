@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from '@/components/icons';
 import { useAuth } from "./auth/AuthProvider";
@@ -24,15 +24,19 @@ function FollowingFeedContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [more, setMore] = useState(false);
+  // Once the first page is on screen, the 30s/focus refreshes update silently;
+  // "load more" (offset > 0) keeps the loading state for its button/skeleton.
+  const loadedRef = useRef(false);
   const load = useCallback(
     async (offset = 0) => {
       if (!userId) return;
-      setLoading(true);
+      if (offset > 0 || !loadedRef.current) setLoading(true);
       try {
         const data = await fetchFollowingFeed(offset);
         setRows((previous) => (offset ? [...previous, ...data] : data));
         setMore(data.length === 30);
         setError("");
+        if (offset === 0) loadedRef.current = true;
       } catch (e) {
         setRows([]);
         setError(

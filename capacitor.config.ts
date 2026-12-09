@@ -36,6 +36,10 @@ const config: CapacitorConfig = {
       },
   android: {
     allowMixedContent: false,
+    // WebView surface colour (Capacitor applies it to the WebView itself, see
+    // Bridge.java): loads and refreshes paint over the dark app background
+    // instead of flashing white before the page CSS takes over.
+    backgroundColor: '#111216',
   },
   plugins: {
     // Google OAuth is opened in the system browser sheet; Supabase then
