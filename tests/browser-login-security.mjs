@@ -54,7 +54,9 @@ try {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForLoadState('networkidle');
     assert.equal(registrations, 1, 'focus/app-open reuses a recorded session');
-    // Desktop: sidebar "Pengaturan" + Home header gear share this name; either opens Settings.
+    // Settings left the Home header: mobile reaches it through the profile hub
+    // (ProfileHub → Pengaturan); desktop still uses the sidebar entry.
+    if (width < 1024) await page.goto(`${base}/profile`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Pengaturan', exact: true }).first().click();
     await page.getByRole('button', { name: 'Akun', exact: true }).click();
     await page.getByRole('button', { name: /Keamanan login Riwayat login/ }).click();

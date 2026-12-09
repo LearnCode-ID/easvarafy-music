@@ -30,7 +30,8 @@
     "test:browser:wrapped": "node tests/browser-wrapped.mjs",
     "test:browser:glass": "node tests/browser-liquid-glass.mjs",
     "test:browser:playlist": "node tests/browser-playlist-player.mjs",
-    "test:browser:distribution": "node tests/browser-app-distribution.mjs"
+    "test:browser:distribution": "node tests/browser-app-distribution.mjs",
+    "test:browser:notification": "node tests/browser-notification-page.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",

@@ -196,11 +196,12 @@ try {
         json: { latestVersion: "1.1.0", latestBuild: 34, forceUpdate: false },
       })
     );
-    // Nav restructure: the mobile top bar is empty, so the leaderboard and
-    // settings actions live in Home's section heading — assert them there.
+    // Nav restructure: the mobile top bar is gone, so the leaderboard action
+    // lives in Home's section heading — assert it there. (Settings left Home
+    // entirely; mobile reaches it through the profile hub — see login-security.)
     if (width < 1024) {
       await page.goto(base, { waitUntil: "networkidle" });
-      for (const label of ["Top Pendengar Bulan Ini", "Pengaturan"]) {
+      for (const label of ["Top Pendengar Bulan Ini"]) {
         const b = page.getByRole("button", { name: label, exact: true });
         assert.ok(await b.getAttribute("title"));
         const r = await b.boundingBox();

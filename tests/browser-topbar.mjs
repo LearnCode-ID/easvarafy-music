@@ -2,7 +2,9 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 
-// Controlled authenticated owner/catalogue fixtures. No production writes or live playback.
+// The mobile top bar was removed by the nav restructure: only the floating
+// Dynamic Island sits above the content now. This test asserts the bar is
+// really gone at every width and that the shell still renders cleanly.
 const base = process.env.UI_TEST_BASE_URL || 'http://localhost:3000';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 await mkdir('.cache', { recursive: true });
@@ -29,41 +31,23 @@ try {
     });
     await page.route('**/api/music/**', route => route.fulfill({json: {shelves: [], tracks: [], results: [], quickPickCandidates: [], trendingTracks: []}}));
     await page.goto(base, {waitUntil: 'networkidle'});
-    await page.locator('.glass-topbar').waitFor();
-    const check = async () => {
-      const style = await page.locator('.glass-topbar').evaluate(header => {
-        const actual = getComputedStyle(header);
-        return {background: actual.backgroundColor, page: getComputedStyle(document.querySelector('.glass-app')).backgroundColor, blur: actual.backdropFilter, border: actual.borderBottomWidth};
-      });
-      assert.equal(style.background, style.page, 'header shares the exact page background color');
-      assert.equal(style.blur, 'none', 'no glass blur changes the header tone');
-      assert.equal(style.border, '0px', 'no contrasting divider');
-      if (pureBlack) assert.equal(style.background, 'rgb(0, 0, 0)');
-    };
-    await check();
-    // CSS fallbacks must not replace the topbar with the glass surface token.
-    for (const effects of ['lite', 'full']) {
-      await page.locator('.glass-app').evaluate((app, value) => app.dataset.effects = value, effects);
-      await check();
-    }
-    const cdp = await context.newCDPSession(page);
-    await cdp.send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-transparency', value: 'reduce'}]});
-    await check();
-    await cdp.send('Emulation.setEmulatedMedia', {features: []});
-    await page.locator('.glass-topbar').screenshot({path: `.cache/topbar-${width}-${theme}-${pureBlack}.png`});
-    await page.getByRole('button', {name: 'Pengaturan', exact: true}).click();
-    await check();
-    await page.evaluate(() => {
-      const spacer = document.createElement('div');
-      spacer.style.height = '2000px';
-      document.querySelector('main').append(spacer);
-      window.scrollTo(0, 500);
-    });
-    await check();
-    assert.equal(Math.round((await page.locator('.glass-topbar').boundingBox()).y), 0, 'header stays sticky while scrolling');
-    assert.equal(await page.locator('body').evaluate(el => el.scrollWidth <= innerWidth), true);
+
+    // 1) The top navigation bar element no longer exists at any width.
+    assert.equal(await page.locator('.glass-topbar').count(), 0, 'mobile top bar removed');
+    assert.equal(await page.locator('header.glass-topbar').count(), 0, 'no leftover top bar header');
+
+    // 2) The shell renders the Home page title right under the Dynamic Island slot.
+    await page.getByRole('heading', {name: 'Home', exact: true}).waitFor();
+
+    // 3) Content starts at the top — no reserved bar height.
+    const mainTop = await page.locator('main').evaluate(el => Math.round(el.getBoundingClientRect().top));
+    assert.ok(mainTop < 40, `main starts near the top (got ${mainTop}px)`);
+
+    // 4) Clean layout: no horizontal overflow.
+    assert.equal(await page.locator('body').evaluate(el => el.scrollWidth <= innerWidth), true, 'no horizontal overflow');
+    await page.screenshot({path: `.cache/topbar-removed-${width}-${theme}-${pureBlack}.png`, fullPage: false});
     await context.close();
-    console.log(`PASS topbar ${width}px ${theme}${pureBlack ? ' pure black' : ''}: page-matched background, lite/full/reduced-transparency, settings action, sticky scroll`);
+    console.log(`PASS topbar ${width}px ${theme}${pureBlack ? ' pure black' : ''}: mobile top bar removed, Home heading visible, no reserved bar height, no overflow/runtime errors`);
   }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
