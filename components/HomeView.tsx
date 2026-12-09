@@ -20,7 +20,6 @@ import {
   Play,
   Radio,
   RefreshCw,
-  Settings,
   Trophy,
   User,
 } from '@/components/icons';
@@ -622,6 +621,10 @@ export function HomeView() {
 
   return (
     <div className="glass-home space-y-8 pb-8">
+      {/* Page title, styled like the Pustaka page's library-reference header. */}
+      <header className="library-reference-header">
+        <h1 className="text-[clamp(32px,6vw,44px)] font-extrabold tracking-[-1.2px] leading-[1.2]">Home</h1>
+      </header>
       <HomeOverview tracks={speedDial.length?speedDial:homeTracks.slice(0,8)} loading={overviewLoading} catalogError={!loading && feedError} onRetry={()=>{homeRecommendations.retry();void refreshHome();}} />
       <div id="home-music" className="home-music-filter">
         <div className="home-section-heading">
@@ -629,9 +632,8 @@ export function HomeView() {
           <div className="flex items-center gap-2">
             <button aria-label="Muat ulang musik beranda" disabled={loading} onClick={()=>{homeRecommendations.retry();void refreshHome();}}><RefreshCw size={18}/></button>
             {/* Relocated from the removed mobile top bar (nav restructure):
-                leaderboard + settings stay reachable without the top bar. */}
+                the leaderboard stays reachable without the top bar. */}
             <button type="button" aria-label="Top Pendengar Bulan Ini" title="Top Pendengar Bulan Ini" onClick={() => setActiveTab("listeners")} className="min-h-[44px] min-w-[44px] justify-center rounded-full"><Trophy size={18}/></button>
-            <button type="button" aria-label="Pengaturan" title="Pengaturan" onClick={() => setActiveTab("settings")} className="min-h-[44px] min-w-[44px] justify-center rounded-full"><Settings size={18}/></button>
           </div>
         </div>
         <HomeScrollRail className="home-mood-chips" label="Suasana musik, geser untuk melihat lainnya" activeKey={selectedMood}>{HOME_MOOD_CHIPS.map(chip=><button type="button" data-scroll-key={chip.id} key={chip.id} onClick={()=>void handleSelectMood(chip.id,chip.query)} aria-pressed={selectedMood===chip.id} className="home-mood-chip">{chip.label}</button>)}</HomeScrollRail>

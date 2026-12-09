@@ -18,8 +18,9 @@ import { DynamicIslandPopup } from "@/components/DynamicIslandPopup";
 import { HomeView } from "@/components/HomeView";
 import { LiquidGlassFilterDefs } from "@/components/LiquidGlassSurface";
 import { MiniPlayer } from "@/components/MiniPlayer";
-import { MobileBottomTabs, MobileTopBar } from "@/components/MobileNav";
+import { MobileBottomTabs } from "@/components/MobileNav";
 import { useMusic } from "@/components/MusicProvider";
+import { NotificationPage } from "@/components/notifications/NotificationPage";
 import { NotificationTabRouter } from "@/components/notifications/NotificationTabRouter";
 import { OfflineStatusBanner } from "@/components/OfflineStatusBanner";
 import { PlaylistPickerModal } from "@/components/PlaylistPickerModal";
@@ -111,7 +112,6 @@ export function EasvarafyShell() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         <OfflineStatusBanner />
-        {!playlistRoute && !wrappedRoute && !pathname.startsWith('/profile') && !pathname.startsWith('/party') && <MobileTopBar />}
 
         <main
           className={`flex-1 px-4 sm:px-8 ${playlistRoute ? 'pt-[env(safe-area-inset-top)] lg:pt-14' : pathname.startsWith('/profile') || pathname.startsWith('/party') ? 'pt-[calc(1.25rem+env(safe-area-inset-top))] lg:pt-14' : 'pt-5 lg:pt-14'} max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
@@ -143,6 +143,8 @@ export function EasvarafyShell() {
             <ListeningParty />
           ) : pathname.replace(/\/$/, '') === '/collaborate' ? (
             <CollaborationView />
+          ) : pathname.replace(/\/$/, '') === '/notification' ? (
+            <NotificationPage />
           ) : detailTarget ? (
             <DetailView />
           ) : playlistRoute ? (

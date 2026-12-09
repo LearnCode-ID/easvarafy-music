@@ -51,17 +51,8 @@ interface DragLensState {
   targetIndex: number;
 }
 
-export function MobileTopBar() {
-  // Intentionally empty: brand text, bell, trophy, and settings all moved out
-  // (Notifikasi → bottom dock; trophy/settings → HomeView header). The element
-  // stays as the glass backdrop + height spacer for the top Dynamic Island.
-  return (
-    <header
-      aria-hidden="true"
-      className="glass-topbar lg:hidden sticky top-0 z-30 h-[calc(52px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-3"
-    />
-  );
-}
+// The mobile top bar was removed entirely: only the floating Dynamic Island
+// sits above the content now (Notifikasi lives in the bottom dock).
 
 export function MobileBottomTabs() {
   const {
