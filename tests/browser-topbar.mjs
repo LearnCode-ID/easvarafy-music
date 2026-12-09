@@ -42,7 +42,7 @@ try {
     await check();
     await cdp.send('Emulation.setEmulatedMedia', {features: []});
     await page.locator('.glass-topbar').screenshot({path: `.cache/topbar-${width}-${theme}-${pureBlack}.png`});
-    await page.getByRole('button', {name: 'Open settings', exact: true}).click();
+    await page.getByRole('button', {name: 'Pengaturan', exact: true}).click();
     await check();
     await page.evaluate(() => {
       const spacer = document.createElement('div');

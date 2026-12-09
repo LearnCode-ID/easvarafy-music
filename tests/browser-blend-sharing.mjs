@@ -73,6 +73,11 @@ try {
     await dialog.screenshot({ path: `.cache/blend-share-${width}.png` });
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
+    if (width < 1024) {
+      // The mobile top bar is now empty: the trophy lives in Home's header row.
+      await page.getByRole('button', { name: 'Home', exact: true }).click();
+      await page.waitForURL(url => url.pathname === '/');
+    }
     await page.getByRole('button', { name: width < 1024 ? 'Top Pendengar Bulan Ini' : 'Top Pendengar', exact: true }).click();
     await page.waitForURL(url => url.pathname === '/top-listening');
     await page.getByRole('heading', { name: 'Top Pendengar Bulan Ini' }).waitFor();

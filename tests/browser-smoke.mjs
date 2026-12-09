@@ -89,7 +89,7 @@ try {
       const tabs = await nav.getByRole("button").allTextContents();
       assert.deepEqual(
         tabs.map((t) => t.trim()),
-        ["Home", "Search", "Explore", "Library", "Profil"]
+        ["Home", "Search", "Notifikasi", "Library", "Profil"]
       );
       await nav.getByRole("button", { name: "Profil", exact: true }).click();
       await page.getByRole("dialog").waitFor();

@@ -50,7 +50,7 @@ try {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForLoadState('networkidle');
     assert.equal(registrations, 1, 'focus/app-open reuses a recorded session');
-    await page.getByRole('button', { name: width < 1024 ? 'Open settings' : 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: width < 1024 ? 'Pengaturan' : 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Akun', exact: true }).click();
     await page.getByRole('button', { name: /Keamanan login Riwayat login/ }).click();
     await dialog.waitFor();

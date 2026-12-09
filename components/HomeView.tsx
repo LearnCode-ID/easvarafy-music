@@ -20,6 +20,8 @@ import {
   Radio,
   RefreshCw,
   Search,
+  Settings,
+  Trophy,
   User,
 } from '@/components/icons';
 import { safeTracks, trackKey } from "@/lib/recommendation/engine";
@@ -660,6 +662,25 @@ export function HomeView() {
               <RefreshCw
                 className={`w-[17px] h-[17px] ${loading ? "animate-spin" : ""}`}
               />
+            </button>
+            {/* Relocated from the (now empty) mobile top bar: leaderboard + settings. */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("listeners")}
+              aria-label="Top Pendengar Bulan Ini"
+              title="Top Pendengar Bulan Ini"
+              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all"
+            >
+              <Trophy className="w-[18px] h-[18px]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("settings")}
+              aria-label="Pengaturan"
+              title="Pengaturan"
+              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all"
+            >
+              <Settings className="w-[18px] h-[18px]" />
             </button>
           </div>
         </div>

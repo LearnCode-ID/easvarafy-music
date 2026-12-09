@@ -14,6 +14,7 @@ export function PlaylistActionDialog({
   children,
   closeLabel = "Tutup pengaturan playlist",
   appearance = "default",
+  anchor = "center",
 }: {
   title: string;
   label?: string;
@@ -22,6 +23,8 @@ export function PlaylistActionDialog({
   children: ReactNode;
   closeLabel?: string;
   appearance?: "default" | "player-actions";
+  /** "bottom" docks the popup like a mobile sheet (e.g. consent details). */
+  anchor?: "center" | "bottom";
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -87,7 +90,7 @@ export function PlaylistActionDialog({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className={`playlist-dialog-backdrop${appearance === "player-actions" ? " player-actions-backdrop" : ""}`}
+      className={`playlist-dialog-backdrop${appearance === "player-actions" ? " player-actions-backdrop" : ""}${anchor === "bottom" ? " playlist-backdrop-sheet" : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         if (event.target === event.currentTarget) onClose();

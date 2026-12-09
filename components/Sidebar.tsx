@@ -2,7 +2,6 @@
 
 import React from 'react';
 import {
-  Compass,
   Home,
   Library,
   ListMusic,
@@ -21,7 +20,6 @@ import { cn } from '@/lib/utils';
 const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'search', label: 'Search', icon: Search },
-  { id: 'charts', label: 'Explore', icon: Compass },
   { id: 'library', label: 'Library', icon: Library },
   { id: 'profile', label: 'Profil', icon: UserRound },
   { id: 'listeners', label: 'Top Pendengar', icon: Trophy },
