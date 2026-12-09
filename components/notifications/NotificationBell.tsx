@@ -71,6 +71,8 @@ export function NotificationBell({
           onClick={toggle}
           aria-label={label}
           title={label}
+          aria-expanded={open}
+          aria-haspopup="dialog"
           className={cn(
             'relative h-full flex flex-col items-center justify-center whitespace-nowrap shrink-0',
             liquid
@@ -125,10 +127,12 @@ export function NotificationBell({
         type="button"
         data-testid={`notification-bell-${variant}`}
         onClick={toggle}
-        aria-label={label}
-        title={label}
+        aria-label={unread > 0 ? `Notifikasi, ${unread} notifikasi baru, belum dibaca` : 'Notifikasi'}
+        title={unread > 0 ? `${unread} notifikasi baru (belum dibaca)` : 'Notifikasi: semua sudah dibaca'}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         className={cn(
-          'relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
+          'header-icon-focus relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors',
           open
             ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
             : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
@@ -138,6 +142,7 @@ export function NotificationBell({
         {unread > 0 && (
           <span
             data-testid="notification-unread-badge"
+            aria-hidden="true"
             className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#7C5CFF] text-white text-[10px] font-bold leading-[17px] text-center ring-2 ring-[var(--m3-bg)]"
           >
             {unread > 9 ? '9+' : unread}
@@ -199,7 +204,7 @@ function InboxPanel({ variant, onClose }: { variant: 'mobile' | 'sidebar'; onClo
             type="button"
             onClick={() => void refreshInbox()}
             aria-label="Muat ulang"
-            className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
+            className="header-icon-focus w-11 h-11 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           </button>
@@ -208,7 +213,7 @@ function InboxPanel({ variant, onClose }: { variant: 'mobile' | 'sidebar'; onClo
               type="button"
               data-testid="notification-mark-all"
               onClick={() => void markNotificationsRead()}
-              className="h-9 px-3 rounded-full text-[12px] font-semibold text-[#7C5CFF] hover:bg-[#7C5CFF]/10 inline-flex items-center gap-1.5"
+              className="header-icon-focus min-h-[44px] px-3 rounded-full text-[12px] font-semibold text-[#7C5CFF] hover:bg-[#7C5CFF]/10 inline-flex items-center gap-1.5"
             >
               <CheckCheck className="w-4 h-4" />
               Tandai dibaca
@@ -218,7 +223,7 @@ function InboxPanel({ variant, onClose }: { variant: 'mobile' | 'sidebar'; onClo
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
+            className="header-icon-focus w-11 h-11 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
           >
             <X className="w-4 h-4" />
           </button>

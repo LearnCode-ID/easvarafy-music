@@ -1,6 +1,8 @@
 "use client";
 
 import React, { Profiler } from "react";
+import { WrappedArchiveRecorder } from "./WrappedArchives";
+import { WrappedWelcome } from "./WrappedWelcome";
 import { PageSkeleton } from "./PageSkeleton";
 import dynamic from "next/dynamic";
 import { useLiteEffects, usePageVisible } from "@/lib/ui/useLiteEffects";
@@ -28,6 +30,7 @@ function ScreenLoading() {
 }
 
 const PlaylistLanding = dynamic(() => import("@/components/PlaylistLanding").then(module => module.PlaylistLanding), { loading: ScreenLoading });
+const ProfileHub = dynamic(() => import("./ProfileHub").then(m=>m.ProfileHub), { loading: ScreenLoading });
 const ProfileView = dynamic(() => import("@/components/ProfileView").then(module => module.ProfileView), { loading: ScreenLoading });
 const ChartsView = dynamic(() => import("@/components/ChartsView").then(module => module.ChartsView), { loading: ScreenLoading });
 const DetailView = dynamic(() => import("@/components/DetailView").then(module => module.DetailView), { loading: ScreenLoading });
@@ -37,6 +40,9 @@ const ListenersView = dynamic(() => import("@/components/ListenersView").then(mo
 // it, the first track suspends the whole shell up to the route loading screen.
 const NowPlayingSheet = dynamic(() => import("@/components/NowPlayingSheet").then(module => module.NowPlayingSheet), { loading: () => null });
 const SearchView = dynamic(() => import("@/components/SearchView").then(module => module.SearchView), { loading: ScreenLoading });
+const ListeningParty = dynamic(() => import("./ListeningParty").then(m=>m.ListeningParty), { loading: ScreenLoading });
+const CollaborationView = dynamic(() => import("./PlaylistCollaboration").then(m=>m.CollaborationView), { loading: ScreenLoading });
+const WrappedView = dynamic(() => import("./WrappedView").then(module => module.WrappedView), { loading: ScreenLoading });
 const SettingsView = dynamic(() => import("@/components/SettingsView").then(module => module.SettingsView), { loading: ScreenLoading });
 
 function BrowseContent({ children }: { children: React.ReactNode }) {
@@ -54,6 +60,7 @@ export function EasvarafyShell() {
   const auth = useAuth();
   const pathname = usePathname();
   const query = useSearchParams();
+  const wrappedRoute = pathname.replace(/\/$/, "") === "/wrapped";
   const playlistRoute = pathname === "/playlist" || pathname.startsWith("/playlist/");
   const playlistId = pathname.split("/")[2] || query.get("id") || "";
   const profileId = pathname.startsWith("/profile/")
@@ -93,19 +100,21 @@ export function EasvarafyShell() {
       </div>
 
       {/* iPhone 17 / 18 Dynamic Island & Background Popup Engine */}
-      <DynamicIsland />
-      <DynamicIslandPopup />
+      {!wrappedRoute && <DynamicIsland />}
+      {!wrappedRoute && <DynamicIslandPopup />}
       <NotificationTabRouter />
       <BlendReturnBridge />
+      <WrappedArchiveRecorder key={`archive:${auth.userId || "guest"}`} />
 
-      <Sidebar />
+      {!wrappedRoute && <Sidebar />}
+      {!wrappedRoute && <WrappedWelcome key={auth.userId || "guest"} />}
 
       <div className="flex-1 min-w-0 flex flex-col">
         <OfflineStatusBanner />
-        <MobileTopBar />
+        {!playlistRoute && !wrappedRoute && !pathname.startsWith('/profile') && !pathname.startsWith('/party') && <MobileTopBar />}
 
         <main
-          className={`flex-1 px-4 sm:px-8 pt-5 lg:pt-14 max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
+          className={`flex-1 px-4 sm:px-8 ${playlistRoute ? 'pt-[env(safe-area-inset-top)] lg:pt-14' : pathname.startsWith('/profile') || pathname.startsWith('/party') ? 'pt-[calc(1.25rem+env(safe-area-inset-top))] lg:pt-14' : 'pt-5 lg:pt-14'} max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
             currentTrack ? "lg:pb-32" : "lg:pb-14"
           }`}
         >
@@ -127,8 +136,14 @@ export function EasvarafyShell() {
               </button>
             </div>
           )}
-          <BrowseContent><div className="glass-content" key={`${activeTab}:${detailTarget?.id || ""}:${pathname}`}>
-          {detailTarget ? (
+          <BrowseContent><div className={wrappedRoute ? "wrapped-route-content" : "glass-content"} key={`${activeTab}:${detailTarget?.id || ""}:${pathname}`}>
+          {wrappedRoute ? (
+            <WrappedView />
+          ) : pathname.replace(/\/$/, '') === '/party' ? (
+            <ListeningParty />
+          ) : pathname.replace(/\/$/, '') === '/collaborate' ? (
+            <CollaborationView />
+          ) : detailTarget ? (
             <DetailView />
           ) : playlistRoute ? (
             <PlaylistLanding id={playlistId} />
@@ -136,6 +151,8 @@ export function EasvarafyShell() {
             <ListenersView />
           ) : pathname.startsWith('/blend') ? (
             <BlendLanding code={query.get('code')} id={query.get('id')} />
+          ) : /^\/profile\/?$/.test(pathname) && !query.get('id') ? (
+            <ProfileHub key={auth.userId || 'guest'} />
           ) : profileId ? (
             <ProfileView key={profileId} userId={profileId} />
           ) : pathname.startsWith("/profile") ? (
@@ -162,7 +179,7 @@ export function EasvarafyShell() {
           ) : activeTab === "charts" ? (
             <ChartsView />
           ) : activeTab === "library" ? (
-            <LibraryView />
+            <LibraryView key={query.get("tab") || "playlists"} />
           ) : activeTab === "listeners" ? (
             <ListenersView />
           ) : (
@@ -172,8 +189,8 @@ export function EasvarafyShell() {
         </main>
       </div>
 
-      <MiniPlayer />
-      <MobileBottomTabs />
+      {!wrappedRoute && <MiniPlayer />}
+      {!wrappedRoute && <MobileBottomTabs />}
       {currentTrack && <NowPlayingSheet />}
       <PlaylistPickerModal />
     </div>

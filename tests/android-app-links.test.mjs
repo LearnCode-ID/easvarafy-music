@@ -30,3 +30,15 @@ test('manifest upgrade replaces the old filter, adds home/Blend, never claims th
   assert.ok(!result.includes('android:pathPrefix="/"'));
   assert.equal(configureAppLinks(result), result);
 });
+
+ test('QR camera is optional, gesture-gated and requests no microphone capability',async()=>{
+  const {configureQrCamera}=await import('../scripts/android-qr-camera.mjs');
+  const result=configureQrCamera('<manifest><application/></manifest>');
+  assert.match(result,/<uses-permission android:name="android.permission.CAMERA"/);
+  assert.match(result,/<uses-feature android:name="android.hardware.camera" android:required="false"/);
+  assert.doesNotMatch(result,/RECORD_AUDIO|MODIFY_AUDIO_SETTINGS/);
+  assert.equal(configureQrCamera(result),result);
+  assert.throws(()=>configureQrCamera('<manifest/>'));
+  const script=readFileSync('scripts/configure-android.mjs','utf8');
+  assert.match(script,/configureQrCamera\(configureAppLinks/);
+ });

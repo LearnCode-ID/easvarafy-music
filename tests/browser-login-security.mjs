@@ -11,7 +11,11 @@ const token = `header.${Buffer.from(JSON.stringify({ sub: id, aud: 'authenticate
 try {
   for (const width of [360, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 844 } });
-    await context.addInitScript(({ user, token, exp }) => localStorage.setItem('sb-fixture-auth-token', JSON.stringify({ access_token: token, refresh_token: 'fixture', expires_at: exp, expires_in: 3600, token_type: 'bearer', user })), { user, token, exp });
+    await context.addInitScript(({ user, token, exp }) => {
+      const month=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}).slice(0,7);
+      localStorage.setItem(`easvarafy:wrapped:welcome:v1:${user.id}:${month}`,'seen');
+      localStorage.setItem('sb-fixture-auth-token', JSON.stringify({ access_token: token, refresh_token: 'fixture', expires_at: exp, expires_in: 3600, token_type: 'bearer', user }));
+    }, { user, token, exp });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -50,7 +54,8 @@ try {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForLoadState('networkidle');
     assert.equal(registrations, 1, 'focus/app-open reuses a recorded session');
-    await page.getByRole('button', { name: width < 1024 ? 'Pengaturan' : 'Settings', exact: true }).click();
+    // Desktop: sidebar "Pengaturan" + Home header gear share this name; either opens Settings.
+    await page.getByRole('button', { name: 'Pengaturan', exact: true }).first().click();
     await page.getByRole('button', { name: 'Akun', exact: true }).click();
     await page.getByRole('button', { name: /Keamanan login Riwayat login/ }).click();
     await dialog.waitFor();

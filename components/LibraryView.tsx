@@ -1,71 +1,128 @@
-'use client';
+"use client";
 
-import React, { useMemo, useState } from 'react';
+import Image from "next/image";
+import React, { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useAuth } from "./auth/AuthProvider";
+import { CollaborativePlaylists } from "./PlaylistCollaboration";
+import { PartyEntry } from "./PartyEntry";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowLeft,
   ArrowDownToLine,
-  ArrowUpDown,
   BarChart3,
+  ChevronDown,
+  ChevronRight,
   Clock,
-  FolderHeart,
+  Database,
   Heart,
   LayoutGrid,
   Link2,
   List,
-  ListMusic,
   Loader2,
+  MoreHorizontal,
   Play,
   Plus,
   Search,
   Shuffle,
-  Sparkles,
-  Tag,
-  Trash2,
+  Smartphone,
+  TrendingUp,
+  Upload,
+  WifiOff,
   X,
-} from '@/components/icons';
-import { LibrarySkeleton, LibrarySyncIndicator } from './LibrarySkeleton';
-import { BlendLibrarySection } from './BlendLibrarySection';
-import { ArtworkImage } from './ArtworkImage';
-import { useMusic } from './MusicProvider';
-import { StatsView } from './StatsView';
-import { TrackContextMenu } from './TrackContextMenu';
-import { DownloadButton } from './DownloadButton';
-import { OfflineDownloadsSection } from './OfflineDownloadsSection';
-import { formatDuration } from '@/lib/metrolist/lyrics';
+} from "@/components/icons";
+import { LibrarySkeleton, LibrarySyncIndicator } from "./LibrarySkeleton";
+import { BlendLibrarySection } from "./BlendLibrarySection";
+import { ArtworkImage } from "./ArtworkImage";
+import { PlaylistArtwork } from "./PlaylistArtwork";
+import { PlaylistActionDialog } from "./PlaylistActionDialog";
+import { useMusic } from "./MusicProvider";
+import { StatsView } from "./StatsView";
+import { TrackContextMenu } from "./TrackContextMenu";
+import { OfflineDownloadsSection } from "./OfflineDownloadsSection";
+import { formatDuration } from "@/lib/metrolist/lyrics";
 import {
   buildAutoTopMixes,
   filterTracksByQuery,
   sortLibraryTracks,
   type LibraryTrackSortMode,
-} from '@/lib/metrolist/statsEngine';
-import { cn } from '@/lib/utils';
-import { apiUrl } from '@/lib/api/base';
+} from "@/lib/metrolist/statsEngine";
+import type { Track, UserPlaylist } from "@/lib/metrolist/types";
+import { cn } from "@/lib/utils";
+import { apiUrl } from "@/lib/api/base";
+import { useBackHandler } from "@/lib/native/backButton";
 
-type LibraryTab = 'playlists' | 'liked' | 'history' | 'stats' | 'saved' | 'downloads' | 'blend';
-type ViewLayout = 'grid' | 'list';
+type LibraryTab =
+  | "all"
+  | "playlists"
+  | "liked"
+  | "albums"
+  | "artists"
+  | "podcasts"
+  | "favorites"
+  | "top"
+  | "history"
+  | "stats"
+  | "saved"
+  | "downloads"
+  | "blend"
+  | "cache"
+  | "device"
+  | "uploaded"
+  | "together";
+type SortMode = LibraryTrackSortMode | "added";
+const CATEGORIES = [
+  { id: "all", label: "Semua" },
+  { id: "playlists", label: "Playlist" },
+  { id: "liked", label: "Lagu" },
+  { id: "albums", label: "Album" },
+  { id: "artists", label: "Artis" },
+  { id: "podcasts", label: "Podcast" },
+] as const;
+const TITLES: Partial<Record<LibraryTab, string>> = {
+  favorites: "Disukai",
+  top: "Top 50 kamu",
+  downloads: "Diunduh",
+  cache: "Tersimpan di cache",
+  device: "Di ponsel",
+  uploaded: "Diunggah",
+  history: "Riwayat",
+  stats: "Statistik",
+  saved: "Koleksi tersimpan",
+  blend: "Blend",
+  together: "Dengar bersama",
+};
+const COLLECTIONS = [
+  { id: "favorites", label: "Disukai", icon: Heart },
+  { id: "downloads", label: "Diunduh", icon: ArrowDownToLine },
+  { id: "cache", label: "Tersimpan di cache", icon: WifiOff },
+  { id: "device", label: "Di ponsel", icon: Database },
+  { id: "top", label: "Top 50 kamu", icon: TrendingUp },
+  { id: "uploaded", label: "Diunggah", icon: Upload },
+] as const;
+const EXTRA_COLLECTIONS = [
+  { id: "blend", label: "Blend bersama teman", icon: Shuffle },
+  { id: "history", label: "Riwayat pemutaran", icon: Clock },
+  { id: "stats", label: "Statistik mendengarkan", icon: BarChart3 },
+  { id: "saved", label: "Koleksi tersimpan", icon: LayoutGrid },
+  { id: "together", label: "Dengar bersama & kolaborasi", icon: Link2 },
+] as const;
 
-function extractPlaylistId(input: string): string {
+function extractPlaylistId(input: string) {
   const trimmed = input.trim();
-  if (!trimmed) return '';
   try {
-    if (trimmed.startsWith('http')) {
-      const u = new URL(trimmed);
-      return u.searchParams.get('list') || '';
-    }
+    if (trimmed.startsWith("http"))
+      return new URL(trimmed).searchParams.get("list") || "";
   } catch {
-    // treat as raw id
+    return "";
   }
   return trimmed;
 }
 
-const SORT_OPTIONS: Array<{ id: LibraryTrackSortMode; label: string }> = [
-  { id: 'recent', label: 'Recent' },
-  { id: 'title', label: 'Title A–Z' },
-  { id: 'artist', label: 'Artist' },
-  { id: 'mostPlayed', label: 'Most Played' },
-  { id: 'duration', label: 'Duration' },
-];
-
 export function LibraryView() {
+  const auth = useAuth();
+  const params = useSearchParams();
   const {
     likedTracks,
     libraryLoading,
@@ -81,885 +138,1138 @@ export function LibraryView() {
     settings,
     showToast,
   } = useMusic();
-
-  // Without internet, open straight on the downloaded songs.
-  const [tab, setTab] = useState<LibraryTab>(() =>
-    typeof navigator !== 'undefined' && navigator.onLine === false ? 'downloads' : 'playlists'
+  const [tab, setTab] = useState<LibraryTab>(() => {
+    if (typeof navigator !== "undefined" && !navigator.onLine)
+      return "downloads";
+    const requested = params.get("tab");
+    if (requested === "liked") return "favorites";
+    return [
+      "history",
+      "stats",
+      "blend",
+      "downloads",
+      "saved",
+      "playlists",
+    ].includes(requested || "")
+      ? (requested as LibraryTab)
+      : "all";
+  });
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [sortMode, setSortMode] = useState<SortMode>("added");
+  const [reversed, setReversed] = useState(false);
+  const [localFilter, setLocalFilter] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [songSource, setSongSource] = useState<
+    "liked" | "library" | "uploaded" | "downloads"
+  >("liked");
+  const [sheet, setSheet] = useState<"create" | "collection" | null>(null);
+  const [managePlaylist, setManagePlaylist] = useState<UserPlaylist | null>(
+    null
   );
-  const [viewMode, setViewMode] = useState<ViewLayout>('grid');
-  const showLoadingSkeleton = libraryLoading && (
-    (tab === 'playlists' && playlists.length === 0) ||
-    (tab === 'liked' && likedTracks.length === 0)
-  );
-  const [sortMode, setSortMode] = useState<LibraryTrackSortMode>('recent');
-  const [localFilter, setLocalFilter] = useState('');
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [editingTagPlaylistId, setEditingTagPlaylistId] = useState<string | null>(null);
-  const [tagDraft, setTagDraft] = useState('');
-  const [newPlaylistName, setNewPlaylistName] = useState('');
-  const [importInput, setImportInput] = useState('');
+  const [tagDraft, setTagDraft] = useState("");
+  const [selectedTag, setSelectedTag] = useState("");
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [importInput, setImportInput] = useState("");
+  const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
-
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const isCategory = CATEGORIES.some((item) => item.id === tab);
+  const hero = tab === "favorites" || tab === "top";
+  const navigate = (next: LibraryTab) => {
+    setTab(next);
+    setLocalFilter("");
+    setSearchOpen(false);
+    setSelectedTag("");
+    setSortMode("added");
+    setReversed(false);
+    requestAnimationFrame(() =>
+      window.scrollTo({ top: 0, behavior: "instant" })
+    );
+  };
+  useBackHandler(!isCategory && !sheet && !managePlaylist, () =>
+    navigate("all")
+  );
   const autoMixes = useMemo(
     () => buildAutoTopMixes(history, likedTracks),
     [history, likedTracks]
   );
-
-  const allPlaylistTags = useMemo(() => {
-    const tagSet = new Set<string>();
-    for (const pl of playlists) {
-      for (const t of pl.tags || []) {
-        if (t.trim()) tagSet.add(t.trim());
-      }
-    }
-    return Array.from(tagSet);
-  }, [playlists]);
-
-  const filteredPlaylists = useMemo(() => {
-    const q = localFilter.trim().toLowerCase();
-    return playlists.filter((pl) => {
-      if (selectedTag && !(pl.tags || []).includes(selectedTag)) return false;
-      if (!q) return true;
-      return (
-        pl.name.toLowerCase().includes(q) ||
-        (pl.description?.toLowerCase().includes(q) ?? false) ||
-        (pl.tags?.some((t) => t.toLowerCase().includes(q)) ?? false)
+  const topTracks = useMemo(
+    () => autoMixes.find((mix) => mix.id === "my-top-mix")?.tracks || [],
+    [autoMixes]
+  );
+  const allTags = useMemo(
+    () => Array.from(new Set(playlists.flatMap((p) => p.tags || []))),
+    [playlists]
+  );
+  const playlistResults = useMemo(() => {
+    const q = localFilter.trim().toLocaleLowerCase();
+    const result = playlists.filter(
+      (p) =>
+        (!selectedTag || p.tags?.includes(selectedTag)) &&
+        (!q ||
+          [p.name, p.description, ...(p.tags || [])].some((v) =>
+            v?.toLocaleLowerCase().includes(q)
+          ))
+    );
+    result.sort(
+      sortMode === "title"
+        ? (a, b) => a.name.localeCompare(b.name)
+        : (a, b) => b.createdAt - a.createdAt
+    );
+    return reversed ? result.reverse() : result;
+  }, [playlists, localFilter, selectedTag, sortMode, reversed]);
+  const sourceTracks = useMemo(() => {
+    if (tab === "top") return topTracks;
+    if (tab === "history")
+      return [...history]
+        .sort((a, b) => b.lastPlayedAt - a.lastPlayedAt)
+        .map((event) => event.track);
+    if (tab === "liked" && songSource === "library")
+      return Array.from(
+        new Map(
+          playlists
+            .flatMap((p) => p.tracks)
+            .map((track) => [track.videoId, track])
+        ).values()
       );
-    });
-  }, [playlists, selectedTag, localFilter]);
+    return likedTracks;
+  }, [tab, topTracks, history, songSource, playlists, likedTracks]);
+  const tracks = useMemo(() => {
+    const result = sortLibraryTracks(
+      filterTracksByQuery(sourceTracks, localFilter),
+      sortMode === "added" ? "recent" : sortMode,
+      history
+    );
+    return reversed ? [...result].reverse() : result;
+  }, [sourceTracks, localFilter, sortMode, reversed, history]);
+  const savedItems = useMemo(() => {
+    const q = localFilter.trim().toLocaleLowerCase();
+    const result = savedCollection.filter(
+      (item) =>
+        (tab === "albums"
+          ? item.kind === "album"
+          : tab === "artists"
+          ? item.kind === "artist"
+          : true) &&
+        (!q || `${item.title} ${item.subtitle}`.toLocaleLowerCase().includes(q))
+    );
+    result.sort(
+      sortMode === "title"
+        ? (a, b) => a.title.localeCompare(b.title)
+        : (a, b) => b.savedAt - a.savedAt
+    );
+    return reversed ? result.reverse() : result;
+  }, [savedCollection, tab, localFilter, sortMode, reversed]);
+  const needsCloud =
+    tab === "all" || tab === "playlists" || tab === "liked" || hero;
+  const showLoadingSkeleton =
+    libraryLoading &&
+    needsCloud &&
+    (tab === "all" || tab === "playlists"
+      ? playlists.length === 0
+      : sourceTracks.length === 0);
+  const trackView =
+    hero ||
+    tab === "history" ||
+    (tab === "liked" && (songSource === "liked" || songSource === "library"));
+  const playlistView = tab === "all" || tab === "playlists";
+  const savedView = tab === "albums" || tab === "artists" || tab === "saved";
+  const toolbar = playlistView || trackView || savedView || tab === "podcasts";
+  const count = playlistView
+    ? playlistResults.length
+    : savedView
+    ? savedItems.length
+    : tab === "podcasts"
+    ? 0
+    : tracks.length;
+  const unit = playlistView
+    ? "playlist"
+    : tab === "albums"
+    ? "album"
+    : tab === "artists"
+    ? "artis"
+    : tab === "saved"
+    ? "koleksi"
+    : tab === "podcasts"
+    ? "podcast"
+    : "lagu";
+  const heroTracks = tab === "top" ? topTracks : likedTracks;
+  const heroArtwork = heroTracks.find((track) => track.thumbnail)?.thumbnail;
+  const totalDuration = heroTracks.reduce(
+    (sum, t) => sum + (t.duration || 0),
+    0
+  );
 
-  const displayedLikedTracks = useMemo(() => {
-    const filtered = filterTracksByQuery(likedTracks, localFilter);
-    return sortLibraryTracks(filtered, sortMode, history);
-  }, [likedTracks, localFilter, sortMode, history]);
-
-  const displayedHistory = useMemo(() => {
-    const q = localFilter.trim().toLowerCase();
-    const filtered = q
-      ? history.filter(
-          (ev) =>
-            ev.track.title.toLowerCase().includes(q) ||
-            ev.track.artist.toLowerCase().includes(q)
-        )
-      : history;
-    if (sortMode === 'mostPlayed') {
-      return [...filtered].sort((a, b) => b.playCount - a.playCount);
-    }
-    if (sortMode === 'title') {
-      return [...filtered].sort((a, b) => a.track.title.localeCompare(b.track.title));
-    }
-    if (sortMode === 'artist') {
-      return [...filtered].sort((a, b) => a.track.artist.localeCompare(b.track.artist));
-    }
-    return filtered;
-  }, [history, localFilter, sortMode]);
-
-  const handleCreatePlaylist = async (e: React.FormEvent) => {
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!newPlaylistName.trim()) return;
-    const saved = await createPlaylist(newPlaylistName.trim());
-    if (saved) setNewPlaylistName('');
-  };
-
-  const handleImportYtmPlaylist = async (e: React.FormEvent) => {
+    if (saving || !newPlaylistName.trim()) return;
+    setSaving(true);
+    try {
+      const saved = await createPlaylist(newPlaylistName.trim());
+      if (saved) {
+        setNewPlaylistName("");
+        setSheet(null);
+        navigate("playlists");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function handleImport(e: React.FormEvent) {
     e.preventDefault();
     const pid = extractPlaylistId(importInput);
-    if (!pid) return;
+    if (!pid || importing) return;
     setImporting(true);
     try {
       const res = await fetch(
-        apiUrl(`/api/music/detail?kind=playlist&id=${encodeURIComponent(pid)}&gl=${settings.region}`)
+        apiUrl(
+          `/api/music/detail?kind=playlist&id=${encodeURIComponent(pid)}&gl=${
+            settings.region
+          }`
+        )
       );
-      if (!res.ok) throw new Error('Failed');
-      const data = (await res.json()) as {
-        title?: string;
-        tracks?: Parameters<typeof createPlaylist>[2];
-      };
-      if (data.tracks && data.tracks.length > 0) {
-        const saved = await createPlaylist(
-          data.title || `Imported (${pid.slice(0, 8)})`,
-          'Imported from YouTube Music',
-          data.tracks
-        );
-        if (saved) setImportInput('');
-      } else {
-        showToast('No tracks found in that YouTube Music playlist');
+      if (!res.ok) throw new Error("Import failed");
+      const data = (await res.json()) as { title?: string; tracks?: Track[] };
+      if (!data.tracks?.length) {
+        showToast("Tidak ada lagu yang ditemukan di playlist ini.");
+        return;
+      }
+      const saved = await createPlaylist(
+        data.title || `Impor (${pid.slice(0, 8)})`,
+        "Imported from YouTube Music",
+        data.tracks
+      );
+      if (saved) {
+        setImportInput("");
+        setSheet(null);
+        navigate("playlists");
       }
     } catch {
-      showToast('Could not import playlist. Check the URL or ID.');
+      showToast(
+        "Playlist belum bisa diimpor. Periksa URL atau ID lalu coba lagi."
+      );
     } finally {
       setImporting(false);
     }
-  };
-
-  const handleAddTag = (playlistId: string, existingTags: string[] = []) => {
-    const cleaned = tagDraft.trim();
-    if (!cleaned) return;
-    updatePlaylistTags(playlistId, [...existingTags, cleaned]);
-    setTagDraft('');
-    setEditingTagPlaylistId(null);
-  };
+  }
+  function playAll(shuffle = false) {
+    if (!tracks.length) return;
+    playTrack(
+      tracks[shuffle ? Math.floor(Math.random() * tracks.length) : 0],
+      tracks
+    );
+  }
+  function openSearch() {
+    setSearchOpen((value) => !value);
+    setLocalFilter("");
+    requestAnimationFrame(() => searchRef.current?.focus());
+  }
+  const emptyTitle =
+    localFilter || selectedTag
+      ? "Tidak ada hasil"
+      : playlistView
+      ? "Belum ada playlist"
+      : tab === "artists"
+      ? "Belum ada artis"
+      : tab === "albums"
+      ? "Belum ada album"
+      : tab === "podcasts"
+      ? "Belum ada podcast"
+      : savedView
+      ? "Belum ada koleksi"
+      : "Belum ada lagu";
 
   return (
-    <div data-testid="library-view" className="space-y-6 pb-36">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white">
-            Library
-          </h1>
-          {showLoadingSkeleton ? (
-            <div className="library-skeleton mt-2" aria-hidden="true"><div className="skeleton-block h-3.5 w-48 max-w-full rounded-full" /></div>
-          ) : <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {playlists.length} playlists · {likedTracks.length} liked · {history.length} played
-          </p>}
-        </div>
-
-        {/* Expressive 6-Tab Switcher */}
+    <div
+      className={cn("library-reference", hero && "library-reference-detail")}
+      data-testid="library-view"
+    >
+      {hero ? (
+        <section className="library-collection-hero" aria-label={TITLES[tab]}>
+          {heroArtwork && (
+            <ArtworkImage
+              src={heroArtwork}
+              alt=""
+              className="library-hero-art"
+              rounded=""
+            />
+          )}
+          <div className="library-detail-toolbar">
+            <button
+              type="button"
+              className="library-icon"
+              aria-label="Kembali ke pustaka"
+              title="Kembali ke pustaka"
+              onClick={() => navigate("all")}
+            >
+              <ArrowLeft size={24} />
+            </button>
+            <button
+              type="button"
+              className="library-icon"
+              aria-label="Cari dalam koleksi"
+              title="Cari dalam koleksi"
+              onClick={openSearch}
+            >
+              <Search size={24} />
+            </button>
+          </div>
+          <div className="library-hero-title">
+            <h1>{TITLES[tab]}</h1>
+            <p>
+              {libraryLoading && !heroTracks.length
+                ? "Memuat koleksi…"
+                : `${heroTracks.length} lagu${
+                    totalDuration ? ` · ${formatDuration(totalDuration)}` : ""
+                  }`}
+            </p>
+          </div>
+        </section>
+      ) : (
+        <header className="library-reference-header">
+          {!isCategory && (
+            <button
+              type="button"
+              className="library-icon"
+              aria-label="Kembali ke pustaka"
+              onClick={() => navigate("all")}
+            >
+              <ArrowLeft size={24} />
+            </button>
+          )}
+          <h1>{isCategory ? "Pustaka" : TITLES[tab]}</h1>
+        </header>
+      )}
+      {isCategory && (
         <div
+          className="library-category-tabs"
           role="tablist"
-          aria-label="Library sections"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1"
+          aria-label="Kategori pustaka"
+          onKeyDown={(event) => {
+            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+            if (!keys.includes(event.key)) return;
+            event.preventDefault();
+            const index = CATEGORIES.findIndex((item) => item.id === tab);
+            const next =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                ? CATEGORIES.length - 1
+                : (index +
+                    (event.key === "ArrowRight" ? 1 : -1) +
+                    CATEGORIES.length) %
+                  CATEGORIES.length;
+            const nextTab = CATEGORIES[next].id;
+            navigate(nextTab);
+            event.currentTarget
+              .querySelector<HTMLButtonElement>(
+                `[data-testid="library-tab-${nextTab}"]`
+              )
+              ?.focus();
+          }}
+        >
+          {CATEGORIES.map((item) => (
+            <button
+              type="button"
+              role="tab"
+              key={item.id}
+              id={`library-category-${item.id}`}
+              aria-controls="library-category-content"
+              aria-selected={tab === item.id}
+              tabIndex={tab === item.id ? 0 : -1}
+              data-testid={`library-tab-${item.id}`}
+              onClick={(event) => {
+                navigate(item.id);
+                event.currentTarget.scrollIntoView({
+                  block: "nearest",
+                  inline: "center",
+                  behavior: window.matchMedia(
+                    "(prefers-reduced-motion: reduce)"
+                  ).matches
+                    ? "instant"
+                    : "smooth",
+                });
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "liked" && (
+        <div
+          className="library-source-chips"
+          role="group"
+          aria-label="Sumber lagu"
         >
           {(
             [
-              { id: 'playlists', label: 'Playlists', icon: ListMusic },
-              { id: 'blend', label: 'Blend', icon: Shuffle },
-              { id: 'liked', label: 'Liked', icon: Heart },
-              { id: 'history', label: 'History', icon: Clock },
-              { id: 'stats', label: 'Stats', icon: BarChart3 },
-              { id: 'saved', label: 'Saved', icon: FolderHeart },
-              { id: 'downloads', label: 'Offline', icon: ArrowDownToLine },
+              { id: "liked", label: "Disukai" },
+              { id: "library", label: "Pustaka" },
+              { id: "uploaded", label: "Diunggah" },
+              { id: "downloads", label: "Diunduh" },
             ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                data-testid={`library-tab-${item.id}`}
-                onClick={() => setTab(item.id)}
-                className={cn(
-                  'h-9 sm:h-10 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0',
-                  active
-                    ? 'bg-[var(--m3-primary)] text-[var(--m3-on-primary)] shadow-sm'
-                    : 'metro-surface text-slate-700 dark:text-slate-200 hover:bg-[var(--m3-surface-high)]'
-                )}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {libraryLoading && !showLoadingSkeleton && tab !== 'blend' && <LibrarySyncIndicator />}
-      {/* Stats & Year-in-Music Recap Tab */}
-      {tab === 'stats' && <StatsView />}
-      {tab === 'blend' && <BlendLibrarySection />}
-
-      {/* Downloads: Lagu Tersimpan Offline */}
-      {tab === 'downloads' && <OfflineDownloadsSection />}
-
-      {showLoadingSkeleton ? (
-        <LibrarySkeleton layout={tab === 'liked' ? 'list' : viewMode} />
-      ) : <>
-      {/* Local Filter + Sort + View Toggle Bar (for Playlists / Liked / History / Saved) */}
-      {tab !== 'stats' && tab !== 'blend' && (
-        <div className="flex flex-row items-center justify-between gap-2">
-          <div className="relative flex-1 min-w-0 sm:max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={localFilter}
-              onChange={(e) => setLocalFilter(e.target.value)}
-              placeholder={`Filter ${tab}...`}
-              aria-label="Filter library"
-              data-testid="library-filter-input"
-              className="w-full h-10 pl-10 pr-9 rounded-full metro-surface text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--m3-ring)]"
-            />
-            {localFilter && (
-              <button
-                type="button"
-                onClick={() => setLocalFilter('')}
-                aria-label="Clear library filter"
-                className="w-8 h-8 rounded-full flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:hover:text-white"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {(tab === 'liked' || tab === 'history') && (
-              <div className="inline-flex items-center gap-1.5 h-10 px-3 rounded-full metro-surface">
-                <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <select
-                  aria-label="Sort tracks"
-                  value={sortMode}
-                  onChange={(e) => setSortMode(e.target.value as LibraryTrackSortMode)}
-                  className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none"
-                >
-                  {SORT_OPTIONS.map((opt) => (
-                    <option
-                      key={opt.id}
-                      value={opt.id}
-                      className="bg-white dark:bg-[#1A1B20]"
-                    >
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {(tab === 'playlists' || tab === 'saved') && (
-              <div className="inline-flex items-center gap-1 p-1 rounded-full metro-surface">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  aria-label="Grid view"
-                  aria-pressed={viewMode === 'grid'}
-                  className={cn(
-                    'w-8 h-8 rounded-full flex items-center justify-center transition-colors',
-                    viewMode === 'grid'
-                      ? 'bg-[var(--m3-primary)] text-[var(--m3-on-primary)]'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  )}
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  aria-label="List view"
-                  aria-pressed={viewMode === 'list'}
-                  className={cn(
-                    'w-8 h-8 rounded-full flex items-center justify-center transition-colors',
-                    viewMode === 'list'
-                      ? 'bg-[var(--m3-primary)] text-[var(--m3-on-primary)]'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  )}
-                >
-                  <List className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
+          ).map((source) => (
+            <button
+              type="button"
+              key={source.id}
+              aria-pressed={songSource === source.id}
+              onClick={() => {
+                setSongSource(source.id);
+                setLocalFilter("");
+              }}
+            >
+              {source.label}
+            </button>
+          ))}
         </div>
       )}
-
-      {/* Playlists Tab */}
-      {tab === 'playlists' && (
-        <div className="space-y-7">
-          {/* Auto-Generated Top Mixes (ArchiveTune LibraryTopMix) */}
-          {autoMixes.length > 0 && !localFilter && !selectedTag && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold tracking-tight text-slate-950 dark:text-white flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[var(--m3-primary)]" />
-                  <span>Auto Top Mixes</span>
-                </h2>
+      <div
+        id="library-category-content"
+        role={isCategory ? "tabpanel" : undefined}
+        aria-labelledby={isCategory ? `library-category-${tab}` : undefined}
+        className="library-reference-content"
+      >
+        {libraryLoading && !showLoadingSkeleton && tab !== "blend" && (
+          <LibrarySyncIndicator />
+        )}
+        {hero && (
+          <div className="library-play-actions">
+            <button
+              type="button"
+              className="library-play"
+              disabled={!tracks.length || showLoadingSkeleton}
+              onClick={() => playAll()}
+            >
+              <Play size={20} fill="currentColor" />
+              Putar
+            </button>
+            <button
+              type="button"
+              className="library-icon library-round"
+              aria-label="Acak lagu"
+              title="Acak lagu"
+              disabled={!tracks.length || showLoadingSkeleton}
+              onClick={() => playAll(true)}
+            >
+              <Shuffle size={22} />
+            </button>
+            <button
+              type="button"
+              className="library-icon library-round"
+              aria-label="Menu koleksi"
+              title="Menu koleksi"
+              onClick={() => setSheet("collection")}
+            >
+              <MoreHorizontal size={24} />
+            </button>
+          </div>
+        )}
+        {toolbar && !showLoadingSkeleton && (
+          <>
+            {tab === "top" && (
+              <p className="library-period">
+                Sepanjang waktu
+                <span className="sr-only">
+                  Berdasarkan riwayat dan lagu disukai yang tercatat.
+                </span>
+              </p>
+            )}
+            <div className="library-reference-toolbar">
+              <div className="library-sort-pill">
+                <label className="sr-only" htmlFor="library-sort">
+                  Urutkan pustaka
+                </label>
+                <select
+                  id="library-sort"
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as SortMode)}
+                >
+                  <option value="added">
+                    {tab === "top"
+                      ? "Peringkat teratas"
+                      : tab === "history"
+                      ? "Terakhir diputar"
+                      : "Tanggal ditambahkan"}
+                  </option>
+                  <option value="title">Judul A–Z</option>
+                  {trackView && (
+                    <>
+                      <option value="artist">Artis</option>
+                      <option value="mostPlayed">Paling sering diputar</option>
+                      <option value="duration">Durasi</option>
+                    </>
+                  )}
+                </select>
+                <ChevronDown
+                  size={13}
+                  aria-hidden="true"
+                  className="library-sort-chevron"
+                />
                 <button
                   type="button"
-                  onClick={() => setTab('stats')}
-                  className="text-xs font-semibold text-[var(--m3-primary)] hover:underline"
+                  className="library-icon"
+                  aria-label={reversed ? "Gunakan urutan asli" : "Balik urutan"}
+                  title={reversed ? "Gunakan urutan asli" : "Balik urutan"}
+                  aria-pressed={reversed}
+                  onClick={() => setReversed((value) => !value)}
                 >
-                  Open Listening Stats
+                  {reversed ? <ArrowUp size={18} /> : <ArrowDown size={18} />}
                 </button>
               </div>
-
-              <div
-                data-testid="auto-top-mixes"
-                className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+              <span className="library-result-count">
+                {count} {unit}
+              </span>
+              <button
+                type="button"
+                className="library-icon"
+                aria-label="Cari di pustaka"
+                title="Cari di pustaka"
+                aria-expanded={searchOpen}
+                aria-controls="library-local-search"
+                onClick={openSearch}
               >
-                {autoMixes.map((mix) => (
+                <Search size={23} />
+              </button>
+              {(playlistView || savedView) && (
+                <button
+                  type="button"
+                  className="library-icon"
+                  aria-label={
+                    viewMode === "grid" ? "Tampilan daftar" : "Tampilan grid"
+                  }
+                  title={
+                    viewMode === "grid" ? "Tampilan daftar" : "Tampilan grid"
+                  }
+                  onClick={() =>
+                    setViewMode((value) => (value === "grid" ? "list" : "grid"))
+                  }
+                >
+                  {viewMode === "grid" ? (
+                    <List size={23} />
+                  ) : (
+                    <LayoutGrid size={23} />
+                  )}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {searchOpen && (
+          <div className="library-search-field" id="library-local-search">
+            <Search size={19} />
+            <input
+              ref={searchRef}
+              autoFocus
+              value={localFilter}
+              onChange={(e) => setLocalFilter(e.target.value)}
+              aria-label="Cari di pustaka"
+              placeholder="Cari judul, artis, atau playlist…"
+            />
+            <button
+              type="button"
+              className="library-icon"
+              aria-label="Tutup pencarian"
+              onClick={() => {
+                setSearchOpen(false);
+                setLocalFilter("");
+              }}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        )}
+        {showLoadingSkeleton ? (
+          <LibrarySkeleton layout={trackView ? "list" : viewMode} />
+        ) : (
+          <>
+            {playlistView && (
+              <>
+                {allTags.length > 0 && (
+                  <div
+                    className="library-source-chips"
+                    role="group"
+                    aria-label="Filter tag playlist"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={!selectedTag}
+                      onClick={() => setSelectedTag("")}
+                    >
+                      Semua tag
+                    </button>
+                    {allTags.map((tag) => (
+                      <button
+                        type="button"
+                        key={tag}
+                        aria-pressed={selectedTag === tag}
+                        data-testid={`playlist-tag-filter-${tag.toLowerCase()}`}
+                        onClick={() =>
+                          setSelectedTag(selectedTag === tag ? "" : tag)
+                        }
+                      >
+                        #{tag}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {playlistResults.length === 0 ? (
+                  <LibraryEmpty
+                    title={emptyTitle}
+                    description={
+                      localFilter || selectedTag
+                        ? "Coba kata kunci atau tag lain."
+                        : tab === "all"
+                        ? "Playlist yang kamu buat akan tampil di sini."
+                        : "Buat playlist pertamamu untuk mulai mengoleksi lagu."
+                    }
+                  />
+                ) : (
+                  <div
+                    className={cn(
+                      "library-item-layout",
+                      viewMode === "grid"
+                        ? "library-items-grid"
+                        : "library-items-list"
+                    )}
+                  >
+                    {playlistResults.map((playlist) => (
+                      <div className="library-playlist-tile" key={playlist.id}>
+                        <button
+                          type="button"
+                          className="library-item-open"
+                          onClick={() =>
+                            openDetail({
+                              kind: "user-playlist",
+                              id: playlist.id,
+                            })
+                          }
+                        >
+                          <span className="library-item-art">
+                            <PlaylistArtwork playlist={playlist} />
+                          </span>
+                          <span className="library-item-copy">
+                            <strong title={playlist.name}>
+                              {playlist.name}
+                            </strong>
+                            <small>{playlist.tracks.length} lagu</small>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="library-icon library-item-menu"
+                          aria-label={`Menu playlist ${playlist.name}`}
+                          title={`Menu ${playlist.name}`}
+                          onClick={() => {
+                            setManagePlaylist(playlist);
+                            setTagDraft("");
+                            setConfirmDelete(false);
+                          }}
+                        >
+                          <MoreHorizontal size={20} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {trackView &&
+              (tracks.length === 0 ? (
+                <LibraryEmpty
+                  title={emptyTitle}
+                  description={
+                    localFilter
+                      ? "Coba kata kunci lain."
+                      : tab === "top"
+                      ? "Lagu yang kamu putar dan sukai akan membentuk Top 50 kamu."
+                      : "Lagu dalam koleksi ini akan tampil di sini."
+                  }
+                />
+              ) : (
+                <div className="library-track-list">
+                  {!hero && <span className="sr-only">{count} lagu</span>}
+                  {tracks.map((track) => (
+                    <div
+                      className={cn(
+                        "library-track-row",
+                        currentTrack?.videoId === track.videoId && "is-active"
+                      )}
+                      key={track.videoId}
+                    >
+                      <button
+                        type="button"
+                        className="library-track-open"
+                        onClick={() => playTrack(track, tracks)}
+                      >
+                        {tab === "top" ? (
+                          <span className="library-track-rank">
+                            {topTracks.findIndex(
+                              (item) => item.videoId === track.videoId
+                            ) + 1}
+                          </span>
+                        ) : (
+                          <ArtworkImage
+                            src={track.thumbnail}
+                            alt=""
+                            className="library-track-art"
+                            rounded="rounded-lg"
+                            sizeHint="sm"
+                          />
+                        )}
+                        <span className="library-item-copy">
+                          <strong title={track.title}>{track.title}</strong>
+                          <small>
+                            {likedTracks.some(
+                              (t) => t.videoId === track.videoId
+                            ) && (
+                              <Heart
+                                size={13}
+                                fill="currentColor"
+                                aria-label="Disukai"
+                              />
+                            )}
+                            {track.artist}
+                            {track.duration !== null &&
+                              ` · ${formatDuration(track.duration)}`}
+                          </small>
+                        </span>
+                      </button>
+                      <TrackContextMenu track={track} />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            {savedView &&
+              (savedItems.length === 0 ? (
+                <LibraryEmpty
+                  title={emptyTitle}
+                  description={
+                    localFilter
+                      ? "Coba kata kunci lain."
+                      : "Simpan dari halaman album atau artis agar tampil di sini."
+                  }
+                />
+              ) : (
+                <div
+                  className={cn(
+                    "library-item-layout",
+                    viewMode === "grid"
+                      ? "library-items-grid"
+                      : "library-items-list"
+                  )}
+                >
+                  {savedItems.map((item) => (
+                    <button
+                      type="button"
+                      key={`${item.kind}-${item.id}`}
+                      className="library-item-open"
+                      onClick={() =>
+                        openDetail({
+                          kind: item.kind,
+                          id: item.id,
+                          title: item.title,
+                          thumbnail: item.thumbnail,
+                        })
+                      }
+                    >
+                      <ArtworkImage
+                        src={item.thumbnail}
+                        alt=""
+                        className="library-item-art"
+                        rounded={
+                          item.kind === "artist" ? "rounded-full" : "rounded-xl"
+                        }
+                      />
+                      <span className="library-item-copy">
+                        <strong>{item.title}</strong>
+                        <small>{item.subtitle}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            {tab === "podcasts" && (
+              <LibraryEmpty
+                title={emptyTitle}
+                description="Koleksi podcast belum didukung di Easvarafy."
+              />
+            )}
+          </>
+        )}
+        {(tab === "downloads" ||
+          (tab === "liked" && songSource === "downloads")) && (
+          <OfflineDownloadsSection />
+        )}
+        {(tab === "uploaded" ||
+          (tab === "liked" && songSource === "uploaded")) && (
+          <LibraryEmpty
+            title="Belum ada lagu diunggah"
+            description="Unggah file audio belum tersedia di Easvarafy. Kamu tetap bisa membuat dan mengimpor playlist."
+          />
+        )}
+        {tab === "device" && (
+          <LibraryEmpty
+            title="Musik di perangkat"
+            description="Pemindaian file audio ponsel belum tersedia. Lagu yang diunduh melalui Easvarafy dikelola di bagian Diunduh."
+          >
+            <button
+              type="button"
+              className="library-text-action"
+              onClick={() => navigate("downloads")}
+            >
+              <Smartphone size={18} />
+              Buka unduhan
+            </button>
+          </LibraryEmpty>
+        )}
+        {tab === "cache" && (
+          <LibraryEmpty
+            title="Cache bukan koleksi offline"
+            description="Cache sementara tidak menjamin lagu tersedia tanpa internet. Periksa bagian Diunduh untuk audio yang benar-benar tersimpan di perangkat ini."
+          >
+            <button
+              type="button"
+              className="library-text-action"
+              onClick={() => navigate("downloads")}
+            >
+              Lihat unduhan
+            </button>
+          </LibraryEmpty>
+        )}
+        {tab === "stats" && <StatsView />}
+        {tab === "blend" && <BlendLibrarySection />}
+        {tab === "together" && (
+          <>
+            <PartyEntry />
+            <CollaborativePlaylists key={auth.userId || "guest"} />
+          </>
+        )}
+        {tab === "all" && (
+          <>
+            <section
+              className="library-collection-links"
+              aria-labelledby="library-collections-title"
+            >
+              <h2 id="library-collections-title">Koleksi</h2>
+              {COLLECTIONS.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  onClick={() => navigate(item.id)}
+                  data-testid={
+                    item.id === "favorites"
+                      ? "library-open-favorites"
+                      : undefined
+                  }
+                >
+                  <item.icon size={24} />
+                  <span>{item.label}</span>
+                  <ChevronRight size={18} />
+                </button>
+              ))}
+            </section>
+            <section
+              className="library-collection-links library-more-links"
+              aria-label="Lainnya di pustaka"
+            >
+              {EXTRA_COLLECTIONS.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  data-testid={`library-tab-${item.id}`}
+                  onClick={() => navigate(item.id)}
+                >
+                  <item.icon size={22} />
+                  <span>{item.label}</span>
+                  <ChevronRight size={18} />
+                </button>
+              ))}
+            </section>
+          </>
+        )}
+        {tab === "playlists" && (
+          <button
+            type="button"
+            className="library-text-action"
+            onClick={() => navigate("blend")}
+            data-testid="library-tab-blend"
+          >
+            <Shuffle size={19} />
+            Blend bersama teman
+            <ChevronRight size={16} />
+          </button>
+        )}
+      </div>
+      {(tab === "all" || tab === "playlists") && (
+        <button
+          type="button"
+          className="library-create-fab"
+          aria-label="Buat atau impor playlist"
+          title="Buat atau impor playlist"
+          onClick={() => setSheet("create")}
+        >
+          <Plus size={26} />
+        </button>
+      )}
+      {sheet === "create" && (
+        <PlaylistActionDialog
+          title="Tambahkan ke pustaka"
+          onClose={() => {
+            if (!saving && !importing) setSheet(null);
+          }}
+          appearance="playlist-sheet"
+          closeLabel="Tutup tambah playlist"
+        >
+          <div className="library-dialog-body" aria-busy={saving || importing}>
+            <form onSubmit={handleCreate}>
+              <label htmlFor="library-playlist-name">Buat playlist</label>
+              <input
+                id="library-playlist-name"
+                value={newPlaylistName}
+                onChange={(e) => setNewPlaylistName(e.target.value)}
+                placeholder="Nama playlist"
+                required
+                disabled={saving}
+              />
+              <button
+                type="submit"
+                disabled={!newPlaylistName.trim() || saving || importing}
+              >
+                {saving ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Menyimpan…
+                  </>
+                ) : (
+                  <>
+                    <Plus size={18} />
+                    Buat playlist
+                  </>
+                )}
+              </button>
+            </form>
+            <form onSubmit={handleImport}>
+              <label htmlFor="library-import-url">Impor playlist</label>
+              <p>Gunakan URL atau ID playlist YouTube Music.</p>
+              <input
+                id="library-import-url"
+                value={importInput}
+                onChange={(e) => setImportInput(e.target.value)}
+                placeholder="URL atau ID playlist"
+                required
+                disabled={importing}
+              />
+              <button
+                type="submit"
+                disabled={!importInput.trim() || importing || saving}
+              >
+                {importing ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Mengimpor…
+                  </>
+                ) : (
+                  <>
+                    <Link2 size={18} />
+                    Impor playlist
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </PlaylistActionDialog>
+      )}
+      {sheet === "collection" && (
+        <PlaylistActionDialog
+          title={TITLES[tab] || "Koleksi"}
+          appearance="playlist-sheet"
+          onClose={() => setSheet(null)}
+          closeLabel="Tutup menu koleksi"
+        >
+          <div className="library-dialog-body">
+            <p>
+              Koleksi otomatis mengikuti aktivitas yang tercatat.{" "}
+              {tab === "top"
+                ? "Peringkat menggunakan riwayat pemutaran dan lagu yang disukai; bukan statistik lintas perangkat yang belum tersinkron."
+                : "Gunakan menu lagu untuk mengatur favorit dan unduhan."}
+            </p>
+            <button
+              type="button"
+              className="library-text-action"
+              onClick={() => {
+                setSheet(null);
+                navigate("stats");
+              }}
+            >
+              <BarChart3 size={20} />
+              Lihat statistik mendengarkan
+            </button>
+            {tab === "top" &&
+              autoMixes
+                .filter((mix) => mix.id !== "my-top-mix")
+                .map((mix) => (
                   <button
                     key={mix.id}
                     type="button"
-                    onClick={() => playTrack(mix.tracks[0], mix.tracks)}
-                    style={{
-                      background: `linear-gradient(135deg, ${mix.accentFrom}, ${mix.accentTo})`,
+                    className="library-text-action"
+                    onClick={() => {
+                      if (mix.tracks.length)
+                        playTrack(mix.tracks[0], mix.tracks);
+                      setSheet(null);
                     }}
-                    className="relative overflow-hidden rounded-[26px] p-4 text-left text-white shadow-lg group hover:scale-[1.01] active:scale-[0.99] transition-transform flex items-center gap-3.5"
                   >
-                    {/* 2x2 Mini Collage */}
-                    <div className="w-16 h-16 rounded-2xl overflow-hidden grid grid-cols-2 grid-rows-2 gap-[1px] bg-black/30 shrink-0 shadow-md">
-                      {[0, 1, 2, 3].map((slot) => {
-                        const src = mix.covers[slot] || mix.covers[0] || '';
-                        return (
-                          <ArtworkImage
-                            key={`${mix.id}-c-${slot}`}
-                            src={src}
-                            alt=""
-                            className="w-full h-full"
-                            rounded=""
-                            sizeHint="sm"
-                          />
-                        );
-                      })}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-base font-bold tracking-tight truncate">
-                        {mix.title}
-                      </p>
-                      <p className="text-xs text-white/80 truncate mt-0.5">
-                        {mix.subtitle}
-                      </p>
-                    </div>
-
-                    <span className="w-10 h-10 rounded-full bg-white/20 group-hover:bg-white group-hover:text-slate-950 flex items-center justify-center shrink-0 transition-colors">
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
-                    </span>
+                    <Play size={18} />
+                    {mix.id === "most-replayed"
+                      ? "Putar yang sering diulang"
+                      : "Putar untuk dikenang lagi"}
                   </button>
                 ))}
-              </div>
-            </section>
-          )}
-
-          {/* Create & Import Bar */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <form
-              onSubmit={handleCreatePlaylist}
-              className="rounded-3xl metro-surface p-3 flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={newPlaylistName}
-                onChange={(e) => setNewPlaylistName(e.target.value)}
-                placeholder="Create a new playlist..."
-                aria-label="Playlist name"
-                className="flex-1 h-10 px-3.5 rounded-2xl bg-black/5 dark:bg-white/[0.06] text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--m3-ring)]"
-              />
-              <button
-                type="submit"
-                disabled={!newPlaylistName.trim()}
-                className="h-10 px-4 rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Buat playlist</span>
-              </button>
-            </form>
-
-            <form
-              onSubmit={handleImportYtmPlaylist}
-              className="rounded-3xl metro-surface p-3 flex items-center gap-2"
-            >
-              <Link2 className="w-4 h-4 text-slate-400 ml-1 shrink-0" />
-              <input
-                type="text"
-                value={importInput}
-                onChange={(e) => setImportInput(e.target.value)}
-                placeholder="Import YTM Playlist URL or ID..."
-                aria-label="YouTube Music playlist URL or ID"
-                className="flex-1 h-10 px-3.5 rounded-2xl bg-black/5 dark:bg-white/[0.06] text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--m3-ring)]"
-              />
-              <button
-                type="submit"
-                disabled={!importInput.trim() || importing}
-                className="h-10 px-4 rounded-full bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
-              >
-                {importing ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <span>Import</span>
-                )}
-              </button>
-            </form>
           </div>
-
-          {/* Playlist Tag Filter Bar */}
-          {allPlaylistTags.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-              <Tag className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        </PlaylistActionDialog>
+      )}
+      {managePlaylist && (
+        <PlaylistActionDialog
+          title={managePlaylist.name}
+          appearance="playlist-sheet"
+          onClose={() => {
+            if (!deleting) setManagePlaylist(null);
+          }}
+          closeLabel="Tutup menu playlist"
+        >
+          <div className="library-dialog-body">
+            <button
+              type="button"
+              className="library-text-action"
+              onClick={() => {
+                setManagePlaylist(null);
+                openDetail({ kind: "user-playlist", id: managePlaylist.id });
+              }}
+            >
+              Buka playlist
+              <ChevronRight size={18} />
+            </button>
+            {managePlaylist.tracks.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedTag(null)}
-                className={cn(
-                  'h-8 px-3 rounded-full text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
-                  selectedTag === null
-                    ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)]'
-                    : 'metro-surface text-slate-600 dark:text-slate-300'
-                )}
+                className="library-text-action"
+                onClick={() => {
+                  playTrack(managePlaylist.tracks[0], managePlaylist.tracks);
+                  setManagePlaylist(null);
+                }}
               >
-                All Tags
+                <Play size={18} />
+                Putar playlist
               </button>
-              {allPlaylistTags.map((tag) => {
-                const active = selectedTag === tag;
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    data-testid={`playlist-tag-filter-${tag.toLowerCase()}`}
-                    onClick={() => setSelectedTag(active ? null : tag)}
-                    className={cn(
-                      'h-8 px-3 rounded-full text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
-                      active
-                        ? 'bg-[var(--m3-primary)] text-[var(--m3-on-primary)]'
-                        : 'metro-surface text-slate-600 dark:text-slate-300 hover:bg-[var(--m3-surface-high)]'
-                    )}
-                  >
-                    #{tag}
-                  </button>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!tagDraft.trim()) return;
+                await updatePlaylistTags(
+                  managePlaylist.id,
+                  Array.from(
+                    new Set([...(managePlaylist.tags || []), tagDraft.trim()])
+                  )
                 );
-              })}
-            </div>
-          )}
-
-          {/* Playlists Grid or List */}
-          {filteredPlaylists.length === 0 ? (
-            <div className="rounded-[28px] metro-surface p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-              {playlists.length === 0
-                ? 'Belum ada playlist. Gunakan tombol Buat playlist di atas untuk memulai.'
-                : 'No playlists match your current filter or tag.'}
-            </div>
-          ) : viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredPlaylists.map((pl) => {
-                const cover = pl.coverUrl || pl.tracks[0]?.thumbnail || '';
-                const tags = pl.tags || [];
-                const isEditingTag = editingTagPlaylistId === pl.id;
-
-                return (
-                  <div
-                    key={pl.id}
-                    className="rounded-[26px] metro-surface p-4 flex flex-col gap-3 group"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openDetail({ kind: 'user-playlist', id: pl.id })
-                        }
-                        className="flex items-center gap-3.5 min-w-0 flex-1 text-left"
-                      >
-                        <ArtworkImage
-                          src={cover}
-                          alt={pl.name}
-                          className="w-16 h-16 shrink-0 shadow-sm"
-                          rounded="rounded-2xl"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-base font-bold text-slate-900 dark:text-white truncate group-hover:text-[var(--m3-primary)] transition-colors">
-                            {pl.name}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-nums mt-0.5">
-                            {pl.tracks.length} {pl.tracks.length === 1 ? 'track' : 'tracks'}
-                            {tags.length > 0 && ` · ${tags.join(', ')}`}
-                          </p>
-                        </div>
-                      </button>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        {pl.tracks.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => playTrack(pl.tracks[0], pl.tracks)}
-                            aria-label={`Play ${pl.name}`}
-                            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] shadow-sm hover:scale-105 transition-transform"
-                          >
-                            <Play className="w-4 h-4 fill-current ml-0.5" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => deletePlaylist(pl.id)}
-                          aria-label={`Delete playlist ${pl.name}`}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[var(--m3-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Inline Tag Manager Footer */}
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/5 dark:border-white/[0.06]">
-                      {isEditingTag ? (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            handleAddTag(pl.id, tags);
-                          }}
-                          className="flex items-center gap-1.5 flex-1"
-                        >
-                          <input
-                            type="text"
-                            value={tagDraft}
-                            onChange={(e) => setTagDraft(e.target.value)}
-                            placeholder="Add tag (e.g. Chill)..."
-                            aria-label="New playlist tag"
-                            className="flex-1 h-8 px-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs focus:outline-none"
-                            autoFocus
-                          />
-                          <button
-                            type="submit"
-                            className="h-8 px-3 rounded-xl bg-[var(--m3-primary)] text-[var(--m3-on-primary)] text-xs font-semibold"
-                          >
-                            Add
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingTagPlaylistId(null);
-                              setTagDraft('');
-                            }}
-                            aria-label="Cancel adding tag"
-                            className="h-8 w-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </form>
-                      ) : (
-                        <>
-                          <span className="text-[11.5px] text-slate-500 dark:text-slate-400 truncate">
-                            {tags.length > 0 ? tags.map((t) => `#${t}`).join(' ') : 'No tags'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingTagPlaylistId(pl.id);
-                              setTagDraft('');
-                            }}
-                            className="text-[11.5px] font-semibold text-[var(--m3-primary)] hover:underline whitespace-nowrap shrink-0"
-                          >
-                            + Tag
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="rounded-[28px] metro-surface divide-y divide-black/5 dark:divide-white/[0.06]">
-              {filteredPlaylists.map((pl) => {
-                const cover = pl.coverUrl || pl.tracks[0]?.thumbnail || '';
-                return (
-                  <div
-                    key={pl.id}
-                    className="flex items-center gap-3 px-4 py-3 first:rounded-t-[28px] last:rounded-b-[28px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openDetail({ kind: 'user-playlist', id: pl.id })
-                      }
-                      className="flex items-center gap-3.5 min-w-0 flex-1 text-left"
-                    >
-                      <ArtworkImage
-                        src={cover}
-                        alt={pl.name}
-                        className="w-12 h-12 shrink-0"
-                        rounded="rounded-xl"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                          {pl.name}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {pl.tracks.length} tracks
-                          {pl.tags && pl.tags.length > 0 && ` · ${pl.tags.map((t) => `#${t}`).join(' ')}`}
-                        </p>
-                      </div>
-                    </button>
-                    {pl.tracks.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => playTrack(pl.tracks[0], pl.tracks)}
-                        aria-label={`Play ${pl.name}`}
-                        className="w-9 h-9 rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] flex items-center justify-center shrink-0"
-                      >
-                        <Play className="w-4 h-4 fill-current ml-0.5" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => deletePlaylist(pl.id)}
-                      aria-label={`Delete playlist ${pl.name}`}
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-[var(--m3-primary)] shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Liked Songs Tab */}
-      {tab === 'liked' && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              Liked Songs ({displayedLikedTracks.length})
-            </h2>
-            {displayedLikedTracks.length > 0 && (
-              <div className="flex items-center gap-2">
+                setTagDraft("");
+                setManagePlaylist(null);
+              }}
+            >
+              <label htmlFor="library-tag">Tambah tag</label>
+              <input
+                id="library-tag"
+                value={tagDraft}
+                onChange={(e) => setTagDraft(e.target.value)}
+                placeholder="Contoh: Santai"
+              />
+              <button type="submit" disabled={!tagDraft.trim()}>
+                Simpan tag
+              </button>
+            </form>
+            {confirmDelete ? (
+              <div role="alert">
+                <p>
+                  Hapus playlist “{managePlaylist.name}”? Tindakan ini tidak
+                  dapat dibatalkan.
+                </p>
                 <button
                   type="button"
-                  onClick={() =>
-                    playTrack(displayedLikedTracks[0], displayedLikedTracks)
-                  }
-                  className="h-9 px-4 rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] text-xs font-semibold flex items-center gap-1.5"
+                  className="library-text-action"
+                  disabled={deleting}
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      const removed = await deletePlaylist(managePlaylist.id);
+                      if (removed) setManagePlaylist(null);
+                      else
+                        showToast(
+                          "Playlist belum dihapus. Coba lagi setelah koneksi pulih."
+                        );
+                    } finally {
+                      setDeleting(false);
+                    }
+                  }}
                 >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Play</span>
+                  {deleting ? "Menghapus…" : "Ya, hapus playlist"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const idx = Math.floor(Math.random() * displayedLikedTracks.length);
-                    playTrack(displayedLikedTracks[idx], displayedLikedTracks);
+                  className="library-text-action"
+                  onClick={(event) => {
+                    event.currentTarget
+                      .closest<HTMLElement>('[role="dialog"]')
+                      ?.focus();
+                    setConfirmDelete(false);
                   }}
-                  aria-label="Shuffle liked songs"
-                  className="h-9 px-3.5 rounded-full metro-surface text-xs font-semibold text-slate-800 dark:text-white flex items-center gap-1.5"
                 >
-                  <Shuffle className="w-3.5 h-3.5" />
-                  <span>Shuffle</span>
+                  Batal
                 </button>
               </div>
+            ) : (
+              <button
+                type="button"
+                className="library-text-action"
+                onClick={(event) => {
+                  event.currentTarget
+                    .closest<HTMLElement>('[role="dialog"]')
+                    ?.focus();
+                  setConfirmDelete(true);
+                }}
+              >
+                Hapus playlist
+              </button>
             )}
           </div>
-
-          {displayedLikedTracks.length === 0 ? (
-            <div className="rounded-[28px] metro-surface p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-              {likedTracks.length === 0
-                ? 'Tap the heart icon on any song to build your Liked Songs vault.'
-                : 'No liked songs match your filter.'}
-            </div>
-          ) : (
-            <div className="rounded-[28px] metro-surface divide-y divide-black/5 dark:divide-white/[0.06]">
-              {displayedLikedTracks.map((track) => {
-                const active = currentTrack?.videoId === track.videoId;
-                return (
-                  <div
-                    key={track.videoId}
-                    className={cn(
-                      'flex items-center gap-3 px-4 py-2.5 first:rounded-t-[28px] last:rounded-b-[28px]',
-                      active && 'bg-[var(--m3-primary-soft)]'
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => playTrack(track, displayedLikedTracks)}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left"
-                    >
-                      <ArtworkImage
-                        src={track.thumbnail}
-                        alt={track.title}
-                        className="w-11 h-11"
-                        rounded="rounded-xl"
-                        sizeHint="sm"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className={cn(
-                            'text-sm font-semibold truncate',
-                            active
-                              ? 'text-[var(--m3-primary)]'
-                              : 'text-slate-900 dark:text-white'
-                          )}
-                        >
-                          {track.title}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {track.artist}
-                          {track.duration !== null && (
-                            <>
-                              <span aria-hidden="true"> · </span>
-                              <span className="font-mono-nums">
-                                {formatDuration(track.duration)}
-                              </span>
-                            </>
-                          )}
-                        </p>
-                      </div>
-                    </button>
-                    <DownloadButton track={track} />
-                    <TrackContextMenu track={track} />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        </PlaylistActionDialog>
       )}
+    </div>
+  );
+}
 
-      {/* History Tab */}
-      {tab === 'history' && (
-        <div className="space-y-3">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Recently Played ({displayedHistory.length})
-          </h2>
-          {displayedHistory.length === 0 ? (
-            <div className="rounded-[28px] metro-surface p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-              {history.length === 0
-                ? 'No listening history recorded yet.'
-                : 'No history entries match your filter.'}
-            </div>
-          ) : (
-            <div className="rounded-[28px] metro-surface divide-y divide-black/5 dark:divide-white/[0.06]">
-              {displayedHistory.map((event) => {
-                const track = event.track;
-                const active = currentTrack?.videoId === track.videoId;
-                return (
-                  <div
-                    key={track.videoId}
-                    className={cn(
-                      'flex items-center gap-3 px-4 py-2.5 first:rounded-t-[28px] last:rounded-b-[28px]',
-                      active && 'bg-[var(--m3-primary-soft)]'
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        playTrack(
-                          track,
-                          displayedHistory.map((h) => h.track)
-                        )
-                      }
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left"
-                    >
-                      <ArtworkImage
-                        src={track.thumbnail}
-                        alt={track.title}
-                        className="w-11 h-11"
-                        rounded="rounded-xl"
-                        sizeHint="sm"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className={cn(
-                            'text-sm font-semibold truncate',
-                            active
-                              ? 'text-[var(--m3-primary)]'
-                              : 'text-slate-900 dark:text-white'
-                          )}
-                        >
-                          {track.title}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {track.artist}
-                          <span aria-hidden="true"> · </span>
-                          <span className="font-mono-nums">
-                            {event.playCount} plays
-                          </span>
-                        </p>
-                      </div>
-                    </button>
-                    <TrackContextMenu track={track} />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Saved Albums/Playlists/Artists */}
-      {tab === 'saved' && (
-        <div className="space-y-3">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Saved Collections ({savedCollection.length})
-          </h2>
-          {savedCollection.length === 0 ? (
-            <div className="rounded-[28px] metro-surface p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-              Open any album, playlist, or artist and tap Save to keep it here.
-            </div>
-          ) : viewMode === 'grid' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {savedCollection
-                .filter((item) => {
-                  const q = localFilter.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    item.title.toLowerCase().includes(q) ||
-                    item.subtitle.toLowerCase().includes(q)
-                  );
-                })
-                .map((item) => (
-                  <button
-                    key={`${item.kind}-${item.id}`}
-                    type="button"
-                    onClick={() =>
-                      openDetail({
-                        kind: item.kind,
-                        id: item.id,
-                        title: item.title,
-                        thumbnail: item.thumbnail,
-                      })
-                    }
-                    className="text-left p-3 rounded-[24px] metro-surface hover:bg-[var(--m3-surface-high)] space-y-2 transition-colors"
-                  >
-                    <ArtworkImage
-                      src={item.thumbnail}
-                      alt={item.title}
-                      className="w-full aspect-square"
-                      rounded={item.kind === 'artist' ? 'rounded-full' : 'rounded-2xl'}
-                    />
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      {item.subtitle}
-                    </p>
-                  </button>
-                ))}
-            </div>
-          ) : (
-            <div className="rounded-[28px] metro-surface divide-y divide-black/5 dark:divide-white/[0.06]">
-              {savedCollection
-                .filter((item) => {
-                  const q = localFilter.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    item.title.toLowerCase().includes(q) ||
-                    item.subtitle.toLowerCase().includes(q)
-                  );
-                })
-                .map((item) => (
-                  <button
-                    key={`${item.kind}-${item.id}`}
-                    type="button"
-                    onClick={() =>
-                      openDetail({
-                        kind: item.kind,
-                        id: item.id,
-                        title: item.title,
-                        thumbnail: item.thumbnail,
-                      })
-                    }
-                    className="w-full flex items-center gap-3.5 px-4 py-3 text-left first:rounded-t-[28px] last:rounded-b-[28px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
-                  >
-                    <ArtworkImage
-                      src={item.thumbnail}
-                      alt={item.title}
-                      className="w-12 h-12 shrink-0"
-                      rounded={item.kind === 'artist' ? 'rounded-full' : 'rounded-xl'}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                        {item.title}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-            </div>
-          )}
-        </div>
-      )}
-      </>}
+function LibraryEmpty({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="library-brand-empty" role="status">
+      <Image
+        src="/favicon.svg"
+        width={88}
+        height={88}
+        alt="Logo Easvarafy"
+        unoptimized
+      />
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+      {children}
     </div>
   );
 }

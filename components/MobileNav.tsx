@@ -155,7 +155,7 @@ export function MobileBottomTabs() {
     if (typeof window === 'undefined' || !isLiquidGlass) return;
     const dockW = Math.min(448, Math.max(280, window.innerWidth - 24));
     const compactCenterW = Math.max(120, dockW - 54 * 2 - 20);
-    const dropletW = Math.max(64, Math.round(dockW / 5));
+    const dropletW = Math.max(64, Math.round(dockW / MOBILE_TABS.length));
     registerLiquidGlassFilter('pill', dockW, 52);
     registerLiquidGlassFilter('pill', dockW, 62);
     registerLiquidGlassFilter('orb', 54, 54);

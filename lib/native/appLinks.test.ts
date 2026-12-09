@@ -99,3 +99,24 @@ test('homepage/explore and valid Blend links open in native without claiming aut
     assert.equal(nativeAppLinkPath(origin + path), null);
   }
 });
+
+// Wrapped uses a real route inside the persistent shell.
+test('Wrapped app link stays on the canonical origin', () => {
+  assert.equal(nativeAppLinkPath('https://easvarafy-music.vercel.app/wrapped'), '/wrapped/');
+  assert.equal(nativeAppLinkPath('https://other.example/wrapped'), null);
+});
+
+test('private social invites allow only validated capabilities on the app origin',()=>{
+ const code='a'.repeat(64);
+ assert.equal(nativeAppLinkPath(`${origin}/party?code=${code}&evil=1`),`/party/?code=${code}`);
+ assert.equal(nativeAppLinkPath(`${origin}/party?id=${id}`),`/party/?id=${id}`);
+ assert.equal(nativeAppLinkPath(`${origin}/collaborate?owner=${id}&id=mine&code=${code}`),`/collaborate/?owner=${id}&id=mine&code=${code}`);
+ assert.equal(nativeAppLinkPath(`${origin}/collaborate?owner=bad&id=mine`),null);
+ assert.equal(nativeAppLinkPath(`${origin}/collaborate?owner=${id}&id=mine&code=bad`),null);
+ assert.equal(nativeAppLinkPath('https://other.example/party'),null);
+});
+
+test('short party invitations preserve confirmation code in native routing',()=>{
+ assert.equal(nativeAppLinkPath(`${origin}/party?invite=abcdef1234567890`),'/party/?invite=ABCDEF1234567890');
+ assert.equal(nativeAppLinkPath(`${origin}/party?invite=bad`),null);
+});

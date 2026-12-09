@@ -255,7 +255,7 @@ interface MusicContextValue {
   ) => Promise<UserPlaylist | null>;
   renamePlaylist: (id: string, name: string) => void;
   updatePlaylistTags: (playlistId: string, tags: string[]) => void;
-  deletePlaylist: (id: string) => void;
+  deletePlaylist: (id: string) => Promise<boolean>;
   addTrackToPlaylist: (playlistId: string, track: Track) => void;
   removeTrackFromPlaylist: (playlistId: string, videoId: string) => void;
   playlistPickerTrack: Track | null;
@@ -374,7 +374,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [activeTabState, setActiveTabState] = useState<NavTab>("home");
   const activeTab = pathname === "/"
     ? activeTabState
-    : tabForPath(pathname) ?? (pathname.startsWith("/profile")
+    : tabForPath(pathname) ?? ((pathname.startsWith("/profile") || pathname.startsWith("/party"))
       ? "profile"
       : pathname.startsWith("/blend") || pathname.startsWith("/playlist")
       ? "library"
@@ -1775,7 +1775,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       } else if (tab === "profile") {
         if (!requireAuth("Masuk untuk membuka profil kamu.")) return;
         router.push(
-          isNativeApp() ? `/profile/?id=${userId}` : `/profile/${userId}`
+          "/profile"
         );
       } else {
         setActiveTabState(tab);
@@ -1783,7 +1783,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       }
       setDetailTarget(null);
     },
-    [pathname, requireAuth, router, userId]
+    [pathname, requireAuth, router]
   );
 
   const openDetail = useCallback(
@@ -1825,6 +1825,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         pathname.startsWith("/profile") ||
         pathname.startsWith("/playlist") ||
         pathname.startsWith("/top-listening") ||
+        pathname.startsWith("/wrapped") ||
+        pathname.startsWith("/party") ||
+        pathname.startsWith("/collaborate") ||
         (tabForPath(pathname) !== null && pathname !== "/")
       ) {
         setActiveTabState("home");
@@ -2640,7 +2643,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   );
   const deletePlaylist = useCallback(
     async (id: string) => {
-      if (!userId || libraryOwner !== userId || libraryBusyRef.current) return;
+      if (!userId || libraryOwner !== userId || libraryBusyRef.current) return false;
       libraryBusyRef.current = true;
       libraryRequestRef.current++;
       setLibraryLoading(false);
@@ -2649,15 +2652,17 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         if (!navigator.onLine)
           throw new Error("Offline. Playlist belum dihapus.");
         await deleteOwnPlaylistFromCloud(userId, id);
-        if (userIdRef.current !== userId) return;
+        if (userIdRef.current !== userId) return false;
         setPlaylists((prev) => prev.filter((p) => p.id !== id));
         setDetailTarget(null);
         showToast("Playlist dihapus");
+        return true;
       } catch (error) {
         if (userIdRef.current === userId)
           setLibraryError(
             error instanceof Error ? error.message : "Gagal menghapus playlist."
           );
+        return false;
       } finally {
         libraryBusyRef.current = false;
         setLibrarySaving(false);

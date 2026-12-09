@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 
 // Controlled auth/media fixtures only. No live Supabase writes or real audio.
 const base = process.env.UI_TEST_BASE_URL || "http://localhost:3000";
@@ -72,6 +72,9 @@ try {
               user,
             })
           );
+        const monthParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+        const monthKey = `${monthParts.find(p=>p.type==='year').value}-${monthParts.find(p=>p.type==='month').value}`;
+        localStorage.setItem(`easvarafy:wrapped:welcome:v1:${user.id}:${monthKey}`, 'seen');
         localStorage.setItem(
           "sonora_settings_v1",
           JSON.stringify({ theme, pureBlack: false, dynamicColor: true })
@@ -128,6 +131,12 @@ try {
           configurable: true,
           value: 8,
         });
+        window.androidBridge = { postMessage() {} };
+        window.Capacitor = {
+          PluginHeaders: [{ name: 'App', methods: [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'getLaunchUrl', rtype: 'promise' }, { name: 'getInfo', rtype: 'promise' }] }],
+          nativeCallback: () => 'fixture-listener',
+          nativePromise: async (_plugin, method) => method === 'getInfo' ? { version: '1.1.0', build: '34' } : {},
+        };
         window.YT = { Player };
       },
       { user, token, exp, theme }
@@ -275,7 +284,10 @@ try {
       const response = await route.fetch();
       if (
         route.request().url().endsWith(".js") &&
-        (await response.text()).includes("function NowPlayingSheet(")
+        // Dev builds keep the original function name; production/turbopack
+        // emits the export-registry form in the same lazy chunk.
+        ((await response.text()).includes("function NowPlayingSheet(") ||
+          (await response.text()).includes('e.s(["NowPlayingSheet"'))
       ) {
         chunkRequested = true;
         markChunkRequested();
@@ -352,7 +364,7 @@ try {
         ? page.getByRole("navigation", { name: "Mobile navigation" })
         : page.locator(".glass-sidebar");
     await nav.getByRole("button", { name: "Library", exact: true }).click();
-    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Pustaka", exact: true }).waitFor();
     await page
       .locator("main")
       .getByText("Playlist nyata uji", { exact: true })
@@ -361,7 +373,7 @@ try {
     await detail
       .getByRole("heading", { name: "Playlist nyata uji", exact: true })
       .waitFor();
-    await page.waitForURL("**/playlist/owned-list");
+    await page.waitForURL(url => url.pathname === '/playlist/owned-list' || (url.pathname.replace(/\/$/, '') === '/playlist' && url.searchParams.get('id') === 'owned-list'));
     // Quick actions are restored; management features remain in the popup.
     const popup = page.locator(".playlist-action-dialog");
     const closePopup = () =>
@@ -380,49 +392,23 @@ try {
         0
       );
     }
-    for (const name of [
-      "Acak playlist",
-      "Bagikan playlist",
-      "Unduh playlist",
-      "Cari di playlist",
-    ]) {
-      assert.equal(
-        await detail.getByRole("button", { name, exact: true }).count(),
-        1,
-        `${name} restored outside popup`
-      );
+    for (const name of ['Acak playlist', 'Cari di playlist']) {
+      assert.equal(await detail.getByRole('button', { name, exact: true }).count(), 1);
     }
-    await detail
-      .getByRole("button", { name: "Opsi playlist", exact: true })
-      .click();
-    for (const name of [
-      "Acak playlist",
-      "Bagikan playlist",
-      "Unduh playlist",
-      "Cari di playlist",
-    ]) {
-      assert.equal(
-        await popup.getByRole("button", { name, exact: true }).count(),
-        0,
-        `${name} must not be duplicated in the three-dot popup`
-      );
-      assert.equal(
-        await page.getByRole("button", { name, exact: true }).count(),
-        1,
-        `${name} has exactly one entry point`
-      );
+    for (const name of ['Bagikan playlist', 'Unduh playlist']) {
+      assert.equal(await detail.getByRole('button', { name, exact: true }).count(), 0, 'secondary actions live only in the popup');
     }
-    const menuActions = await popup.locator("button").allTextContents();
-    assert.deepEqual(
-      menuActions.map((name) => name.trim()).filter(Boolean),
-      [
-        "Tambahkan lagu",
-        "Edit lagu & urutan",
-        "Edit nama & detail",
-        "Urutkan lagu",
-      ],
-      "owner menu contains only remaining playlist actions"
-    );
+    assert.ok(await detail.getByTestId('playlist-cover-mosaic').count());
+    assert.equal(await detail.getByTestId('playlist-cover-mosaic').getAttribute('data-count'), '3');
+    const playBox = await detail.getByRole('button', { name: 'Putar playlist', exact: true }).boundingBox();
+    assert.ok(playBox.width > 150, 'wide play pill');
+    await detail.getByRole('button', { name: 'Opsi playlist', exact: true }).click();
+    for (const name of ['Bagikan playlist', 'Unduh playlist', 'Buat poster', 'Ekspor playlist', 'Tambah ke antrean', 'Hapus playlist']) {
+      assert.equal(await popup.getByRole('button', { name, exact: true }).count(), 1);
+    }
+    for (const name of ['Acak playlist', 'Cari di playlist']) {
+      assert.equal(await popup.getByRole('button', { name, exact: true }).count(), 0, 'no duplicate action');
+    }
     await closePopup();
     assert.equal(
       await page.getByTestId("youtube-stage").getAttribute("data-persistent"),
@@ -436,16 +422,12 @@ try {
     await quickShuffle.click();
     assert.equal(await quickShuffle.getAttribute("aria-pressed"), "true");
     await quickShuffle.click();
-    await detail
-      .getByRole("button", { name: "Bagikan playlist", exact: true })
-      .click();
+    await openAction("Bagikan playlist");
     assert.match(
       await page.evaluate(() => window.__shared.url),
       /\/playlist\/owned-list$/
     );
-    await detail
-      .getByRole("button", { name: "Unduh playlist", exact: true })
-      .click();
+    await openAction("Unduh playlist");
     await popup
       .getByRole("button", { name: "Unduh 3 lagu", exact: true })
       .waitFor();
@@ -459,6 +441,15 @@ try {
     await closePopup();
     const assertPopup = async () => {
       await popup.waitFor();
+      assert.equal(await popup.getAttribute('data-presentation'), 'bottom-sheet');
+      await page.waitForFunction(() => {
+        const sheet = document.querySelector('[data-presentation="bottom-sheet"]');
+        return sheet && Math.abs(sheet.getBoundingClientRect().bottom - innerHeight) < 2;
+      });
+      await popup.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+      const sheetBox = await popup.boundingBox();
+      assert.ok(Math.abs(sheetBox.x - (width - sheetBox.width) / 2) < 2, 'sheet is horizontally centred');
+      if (width < 640) assert.ok(Math.abs(sheetBox.width - width) < 2, 'mobile sheet is edge to edge');
       assert.equal(await popup.getAttribute("aria-modal"), "true");
       assert.equal(
         await popup.evaluate(
@@ -495,6 +486,55 @@ try {
         "popup is above the page"
       );
     };
+    await openAction('Buat poster');
+    const poster = page.getByRole('dialog', { name: 'Poster playlist', exact: true });
+    await poster.waitFor();
+    await poster.getByRole('button', { name: 'Simpan', exact: true }).waitFor();
+    await page.waitForFunction(() => !document.querySelector('.poster-save')?.disabled);
+    const initialCanvas = await poster.getByTestId('playlist-poster-canvas').evaluate(el => el.toDataURL());
+    await poster.getByRole('slider', { name: 'Gelap', exact: true }).fill('55');
+    await page.waitForFunction(first => document.querySelector('[data-testid="playlist-poster-canvas"]').toDataURL() !== first, initialCanvas);
+    await poster.getByRole('tab', { name: 'Kartu', exact: true }).click();
+    await poster.getByRole('button', { name: 'Satu kartu', exact: true }).click();
+    await poster.getByRole('button', { name: 'Kolase', exact: true }).click();
+    await poster.getByRole('tab', { name: 'Stiker', exact: true }).click();
+    await poster.getByRole('button', { name: 'ON REPEAT', exact: true }).click();
+    await poster.getByRole('tab', { name: 'Foto', exact: true }).click();
+    await poster.getByLabel('Foto latar poster', { exact: true }).setInputFiles({ name: 'background.png', mimeType: 'image/png', buffer: imageBytes });
+    await poster.getByRole('button', { name: 'Hapus foto', exact: true }).waitFor();
+    const pngDownload = page.waitForEvent('download');
+    await poster.getByRole('button', { name: 'Simpan', exact: true }).click();
+    const png = await pngDownload;
+    assert.match(png.suggestedFilename(), /\.png$/);
+    const pngBytes = await readFile(await png.path());
+    assert.equal(pngBytes.readUInt32BE(16), 1080);
+    assert.equal(pngBytes.readUInt32BE(20), 1440);
+    await page.screenshot({ path: `.cache/playlist-poster-${width}-${theme}.png` });
+    assert.equal(saves, 0, 'poster never mutates playlist or privacy');
+    assert.equal(uploads, 0, 'poster photo stays on device');
+    await poster.getByRole('button', { name: 'Tutup editor poster', exact: true }).click();
+    await poster.waitFor({ state: 'hidden' });
+    const exportDownload = page.waitForEvent('download');
+    await openAction('Ekspor playlist');
+    const exported = await exportDownload;
+    const document = JSON.parse(await readFile(await exported.path(), 'utf8'));
+    assert.equal(document.format, 'easvarafy-playlist');
+    assert.equal(document.tracks.length, 3);
+    assert.equal(saves, 0);
+    await openAction('Hapus playlist');
+    await popup.getByRole('button', { name: 'Batal', exact: true }).click();
+    await closePopup();
+    await page.screenshot({ path: `.cache/playlist-reference-${width}-${theme}.png`, fullPage: true });
+    await openAction('Urutkan lagu');
+    await assertPopup();
+    const handle = popup.getByTestId('bottom-sheet-handle');
+    const drag = await handle.boundingBox();
+    await page.mouse.move(drag.x + drag.width / 2, drag.y + drag.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(drag.x + drag.width / 2, drag.y + drag.height / 2 + 110, { steps: 8 });
+    await page.mouse.up();
+    await popup.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('body').evaluate(el => el.style.overflow), '', 'swipe restores page scrolling');
     const more = detail.getByRole("button", {
       name: "More actions for Zebra",
       exact: true,
@@ -630,9 +670,7 @@ try {
         .getAttribute("aria-pressed"),
       "true"
     );
-    await detail
-      .getByRole("button", { name: "Bagikan playlist", exact: true })
-      .click();
+    await openAction("Bagikan playlist");
     const shared = await page.evaluate(() => window.__shared);
     assert.deepEqual(
       Object.keys(shared),
@@ -657,9 +695,7 @@ try {
         },
       });
     });
-    await detail
-      .getByRole("button", { name: "Bagikan playlist", exact: true })
-      .click();
+    await openAction("Bagikan playlist");
     assert.equal(
       await page.evaluate(() => window.__copiedPlaylist),
       shared.url,
@@ -732,9 +768,7 @@ try {
     await popup
       .getByRole("button", { name: "Tutup pengaturan playlist", exact: true })
       .click();
-    await detail
-      .getByRole("button", { name: "Unduh playlist", exact: true })
-      .click();
+    await openAction("Unduh playlist");
     await popup
       .getByRole("button", { name: "Unduh 4 lagu", exact: true })
       .waitFor();
@@ -845,7 +879,7 @@ try {
     const persistedCover = playlist.cover_url;
     await page.reload({ waitUntil: "networkidle" });
     await nav.getByRole("button", { name: "Library", exact: true }).click();
-    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Pustaka", exact: true }).waitFor();
     await page
       .locator("main")
       .getByText(playlist.name, { exact: true })
@@ -886,7 +920,7 @@ try {
       await page.reload({ waitUntil: "networkidle" });
       await nav.getByRole("button", { name: "Library", exact: true }).click();
       await page
-        .getByRole("heading", { name: "Library", exact: true })
+        .getByRole("heading", { name: "Pustaka", exact: true })
         .waitFor();
       await page
         .locator("main")
@@ -951,6 +985,7 @@ try {
         "Edit nama & detail",
         "Edit lagu & urutan",
         "Tambahkan lagu",
+        "Hapus playlist",
       ])
         assert.equal(
           await popup.getByRole("button", { name, exact: true }).count(),

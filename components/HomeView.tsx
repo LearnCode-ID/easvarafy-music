@@ -1,6 +1,8 @@
 "use client";
 
-import { PageSkeleton } from "./PageSkeleton";
+import { HomeOverview } from "./HomeOverview";
+
+import { HomeScrollRail } from "./HomeScrollRail";
 
 import { TopPicksCollageSection } from "./HomeEditorialSections";
 import { PersonalizationSettings } from "./PersonalizationSettings";
@@ -10,7 +12,6 @@ import React, {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { motion } from "motion/react";
 import {
@@ -19,7 +20,6 @@ import {
   Play,
   Radio,
   RefreshCw,
-  Search,
   Settings,
   Trophy,
   User,
@@ -43,23 +43,14 @@ import {
 import type { HomeShelf, HomeShelfItem, Track } from "@/lib/metrolist/types";
 import { apiUrl } from "@/lib/api/base";
 
-const emptySubscribe = () => () => {};
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 const HOME_MOOD_CHIPS = [
-  { id: "all", label: "All", query: "" },
-  { id: "relax", label: "Relax", query: "Chill Relax Acoustic Music" },
-  { id: "energize", label: "Energize", query: "Upbeat Energy Dance Pop" },
-  { id: "focus", label: "Focus", query: "Lofi Study Focus Beats" },
-  { id: "workout", label: "Workout", query: "Workout Gym Phonk Hits" },
-  { id: "commute", label: "Commute", query: "Feel Good Road Trip Hits" },
-  { id: "sad", label: "Sad", query: "Sad Ballad Acoustic Songs" },
+  { id: "all", label: "Semua", query: "" },
+  { id: "relax", label: "Santai", query: "Chill Relax Acoustic Music" },
+  { id: "energize", label: "Semangat", query: "Upbeat Energy Dance Pop" },
+  { id: "focus", label: "Fokus", query: "Lofi Study Focus Beats" },
+  { id: "workout", label: "Olahraga", query: "Workout Gym Phonk Hits" },
+  { id: "commute", label: "Perjalanan", query: "Feel Good Road Trip Hits" },
+  { id: "sad", label: "Galau", query: "Sad Ballad Acoustic Songs" },
 ];
 
 interface HomePayload {
@@ -172,6 +163,7 @@ export function HomeView() {
 
   const [homeData, setHomeData] = useState<HomePayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [feedError, setFeedError] = useState(false);
   const [selectedMood, setSelectedMood] = useState<string>("all");
   const [moodTracks, setMoodTracks] = useState<Track[] | null>(null);
   const [moodLoading, setMoodLoading] = useState(false);
@@ -183,12 +175,6 @@ export function HomeView() {
   );
   const [genreLoading, setGenreLoading] = useState(false);
   const genreCacheRef = useRef<Record<string, Track[]>>({});
-
-  const greeting = useSyncExternalStore(
-    emptySubscribe,
-    getGreeting,
-    () => "Listen Now"
-  );
 
   const genreScopeKey = `${settings.region}:${
     settings.hideVideoSongs ? "audio" : "all"
@@ -207,7 +193,9 @@ export function HomeView() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as HomePayload;
       setHomeData(data);
+      setFeedError(false);
     } catch {
+      setFeedError(true);
       // Keep a previously fetched real provider response.
     } finally {
       setLoading(false);
@@ -228,12 +216,17 @@ export function HomeView() {
             headers,
           }
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (!cancelled) setFeedError(true);
+          return;
+        }
         const data = (await res.json()) as HomePayload;
         if (!cancelled) {
           setHomeData(data);
+          setFeedError(false);
         }
       } catch {
+        if (!cancelled) setFeedError(true);
         // fallback gracefully
       } finally {
         if (!cancelled) setLoading(false);
@@ -625,93 +618,25 @@ export function HomeView() {
     personalization.state,
     settings.hideVideoSongs
   );
-  if (loading && !homeData && homeRecommendations.loading && !homeTracks.length) return <PageSkeleton />;
+  const overviewLoading = loading && !homeData && homeRecommendations.loading && !homeTracks.length;
 
   return (
     <div className="glass-home space-y-8 pb-8">
-      {/* Top Greeting Header & Mood Chips */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-tight truncate">
-              {greeting}
-            </h1>
-            <p className="text-[13px] opacity-60 mt-0.5">
-              Musik pilihan, untuk setiap sisi harimu.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab("search")}
-              aria-label="Search music"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all"
-            >
-              <Search className="w-[18px] h-[18px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                homeRecommendations.retry();
-                void refreshHome();
-              }}
-              disabled={loading}
-              aria-label="Refresh home feed"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`w-[17px] h-[17px] ${loading ? "animate-spin" : ""}`}
-              />
-            </button>
-            {/* Relocated from the (now empty) mobile top bar: leaderboard + settings. */}
-            <button
-              type="button"
-              onClick={() => setActiveTab("listeners")}
-              aria-label="Top Pendengar Bulan Ini"
-              title="Top Pendengar Bulan Ini"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all"
-            >
-              <Trophy className="w-[18px] h-[18px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("settings")}
-              aria-label="Pengaturan"
-              title="Pengaturan"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all"
-            >
-              <Settings className="w-[18px] h-[18px]" />
-            </button>
+      <HomeOverview tracks={speedDial.length?speedDial:homeTracks.slice(0,8)} loading={overviewLoading} catalogError={!loading && feedError} onRetry={()=>{homeRecommendations.retry();void refreshHome();}} />
+      <div id="home-music" className="home-music-filter">
+        <div className="home-section-heading">
+          <h2>Musik untukmu</h2>
+          <div className="flex items-center gap-2">
+            <button aria-label="Muat ulang musik beranda" disabled={loading} onClick={()=>{homeRecommendations.retry();void refreshHome();}}><RefreshCw size={18}/></button>
+            {/* Relocated from the removed mobile top bar (nav restructure):
+                leaderboard + settings stay reachable without the top bar. */}
+            <button type="button" aria-label="Top Pendengar Bulan Ini" title="Top Pendengar Bulan Ini" onClick={() => setActiveTab("listeners")} className="min-h-[44px] min-w-[44px] justify-center rounded-full"><Trophy size={18}/></button>
+            <button type="button" aria-label="Pengaturan" title="Pengaturan" onClick={() => setActiveTab("settings")} className="min-h-[44px] min-w-[44px] justify-center rounded-full"><Settings size={18}/></button>
           </div>
         </div>
-
-        <PersonalizationSettings
-          key={personalization.store.owner || "guest"}
-          compact
-        />
-
-        {/* Mood Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {HOME_MOOD_CHIPS.map((chip) => {
-            const active = selectedMood === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => void handleSelectMood(chip.id, chip.query)}
-                className={`px-3.5 h-8 rounded-full text-[13px] font-semibold shrink-0 transition-all ${
-                  active
-                    ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)]"
-                    : "metro-surface text-neutral-700 dark:text-neutral-200 hover:brightness-110"
-                }`}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
+        <HomeScrollRail className="home-mood-chips" label="Suasana musik, geser untuk melihat lainnya" activeKey={selectedMood}>{HOME_MOOD_CHIPS.map(chip=><button type="button" data-scroll-key={chip.id} key={chip.id} onClick={()=>void handleSelectMood(chip.id,chip.query)} aria-pressed={selectedMood===chip.id} className="home-mood-chip">{chip.label}</button>)}</HomeScrollRail>
+        <details className="text-xs opacity-70"><summary>Personalisasi musik</summary><PersonalizationSettings key={personalization.store.owner||'guest'} compact/></details>
       </div>
-
       {/* Mood Filtered Results (when a mood chip is selected) */}
       {selectedMood !== "all" && (
         <section className="space-y-3">

@@ -23,7 +23,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ 
   { id: 'library', label: 'Library', icon: Library },
   { id: 'profile', label: 'Profil', icon: UserRound },
   { id: 'listeners', label: 'Top Pendengar', icon: Trophy },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'settings', label: 'Pengaturan', icon: Settings },
 ];
 
 export function Sidebar() {
@@ -62,11 +62,13 @@ export function Sidebar() {
             return (
               <button
                 key={item.id}
+                title={item.label}
+                aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={cn(
-                  'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0',
+                  'header-icon-focus min-h-[44px] w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0',
                   isActive
                     ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/[0.06] hover:text-slate-950 dark:hover:text-white'

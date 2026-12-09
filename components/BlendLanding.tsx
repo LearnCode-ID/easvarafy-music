@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Loader2 } from "./icons";
 import { PageSkeleton } from "./PageSkeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -85,12 +87,13 @@ function BlendLandingContent({
         <div className="m3-card p-8">
           <h1 className="font-bold text-xl">Undangan Blend tidak valid</h1>
           <p className="text-sm mt-2">
-            Periksa kembali tautan atau kode undangan.
+            Periksa kembali tautan atau kode undangan. Undangan berlaku 7 hari;
+            minta kode baru jika sudah kedaluwarsa.
           </p>
         </div>
       );
     return (
-      <div className="m3-card p-6 space-y-4">
+      <div className="blend-acceptance m3-card p-6 space-y-4">
         <h1 className="font-display font-bold text-2xl">Blend bersama teman</h1>
         <p className="text-sm">
           Membuka tautan ini saat login menerima undangan otomatis. Nama dan
@@ -102,8 +105,15 @@ function BlendLandingContent({
         {error ? (
           <div role="alert" className="space-y-3">
             <p>{error}</p>
+            {/tidak valid|kedaluwarsa|expired/i.test(error) && (
+              <p>
+                Undangan berlaku 7 hari dan hanya bisa digunakan satu teman.
+                Minta undangan baru jika kode salah, sudah dipakai, atau
+                kedaluwarsa.
+              </p>
+            )}
             <button
-              className="profile-button"
+              className="profile-button blend-touch-target"
               onClick={() => {
                 setError("");
                 setRetry((v) => v + 1);
@@ -111,12 +121,18 @@ function BlendLandingContent({
             >
               Coba lagi
             </button>
+            <Link
+              className="profile-button blend-touch-target"
+              href="/library?tab=blend"
+            >
+              Gunakan kode lain
+            </Link>
           </div>
         ) : !ready ? (
           <PageSkeleton variant="list" />
         ) : !userId ? (
           <button
-            className="profile-button"
+            className="profile-button blend-touch-target"
             onClick={() => {
               try {
                 sessionStorage.setItem(
@@ -134,7 +150,25 @@ function BlendLandingContent({
             Masuk & terima undangan
           </button>
         ) : (
-          <p role="status">Menerima undangan dan menghubungkan Blend…</p>
+          <div role="status">
+            <button
+              type="button"
+              className="blend-action blend-action-secondary"
+              disabled
+              aria-disabled="true"
+              aria-busy="true"
+            >
+              <Loader2
+                size={18}
+                aria-hidden="true"
+                className="animate-spin motion-reduce:animate-none"
+              />
+              Menerima undangan…
+            </button>
+            <p className="blend-helper">
+              Memeriksa kode dan menghubungkan Blend.
+            </p>
+          </div>
         )}
       </div>
     );

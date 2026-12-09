@@ -8,7 +8,7 @@ import { useMusic } from './MusicProvider';
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-/** Extra player actions live in one modal popup, never in the transport strip. */
+/** Extra player actions live in one bottom sheet, never in the transport strip. */
 export function PlayerActionsMenu({ onClose, onSleep, onEqualizer, onAmbient, onShareLyrics, onSeekBackward, onSeekForward }: {
   onClose: () => void;
   onSleep: () => void;

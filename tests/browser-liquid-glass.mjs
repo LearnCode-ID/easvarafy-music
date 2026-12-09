@@ -121,7 +121,16 @@ try {
     const actions = page.getByRole('dialog', { name: 'Opsi lagu', exact: true });
     await actions.waitFor();
     assert.equal(await actions.getByRole('button', { name: 'Like track', exact: true }).locator('svg').getAttribute('data-symbol-variant'), 'duotone');
+    assert.equal(await actions.getAttribute('data-presentation'), 'bottom-sheet');
+    await page.waitForFunction(() => {
+      const sheet = document.querySelector('[data-presentation="bottom-sheet"]');
+      return sheet && Math.abs(sheet.getBoundingClientRect().bottom - innerHeight) < 2;
+    });
+    await actions.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
     const menuBox = await actions.boundingBox();
+    assert.ok(Math.abs(menuBox.y + menuBox.height - 860) < 2, 'player sheet is attached to bottom');
+    assert.ok(Math.abs(menuBox.x - (width - menuBox.width) / 2) < 2, 'player sheet is centred');
+    if (width < 640) assert.ok(Math.abs(menuBox.width - width) < 2, 'mobile player sheet is edge to edge');
     assert.ok(menuBox.x >= 0 && menuBox.x + menuBox.width <= width && menuBox.y >= 0 && menuBox.y + menuBox.height <= 860, 'options popup fits viewport');
     assert.equal(await actions.getByRole('button', { name: 'Add current track to playlist', exact: true }).count(), 1);
     assert.equal(await actions.getByRole('button', { name: 'Like track', exact: true }).count(), 1);
@@ -132,6 +141,13 @@ try {
     await actions.getByLabel('Playback speed', { exact: true }).selectOption('1.25');
     await actions.getByRole('button', { name: 'Kembali', exact: true }).click();
     await page.screenshot({ path: `.cache/player-actions-${width}-${theme}-${playerControlsStyle}-${accentPreset}.png` });
+    const handleBox = await actions.getByTestId('bottom-sheet-handle').boundingBox();
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2 + 110, { steps: 8 });
+    await page.mouse.up();
+    await actions.waitFor({ state: 'hidden' });
+    await dialog.getByTestId('player-more-button').click();
     await actions.getByTestId('open-sleep-timer-btn').click();
     await actions.waitFor({ state: 'hidden' });
     const sleep = page.getByRole('dialog', { name: 'Sleep Timer', exact: true });

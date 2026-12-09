@@ -8,6 +8,7 @@ import { LoginSecurityRoot } from '@/components/security/LoginSecurity';
 import { BackButtonBridge } from '@/components/native/BackButtonBridge';
 import './globals.css';
 import './liquid-glass.css';
+import './wrapped.css';
 
 const plusJakarta = localFont({
   src: '../public/fonts/plus-jakarta-sans-latin.woff2',
